@@ -16,18 +16,18 @@ export interface SupplierDataset {
 }
 
 export interface SupplierRequirements {
-  furnitureType?: "Shelving" | "Storage cabinet";
-  intendedUse?: string;
-  location?: string; // region / area name
-  widthMm?: number; heightMm?: number; depthMm?: number;
-  material?: string; // supplier material name, e.g. "Oak"
-  excludedMaterials?: string[];
-  finish?: string; // supplier finish name, e.g. "Clear finish"
-  style?: string;
-  budgetMax?: number; currency?: string;
-  requiredDate?: string; // ISO date of finished piece
-  dateMeaning?: "delivered" | "collection";
-  essential?: string[]; // check keys that are essential, e.g. ["timing","budget"]
+  furnitureType?: "Shelving" | "Storage cabinet" | undefined;
+  intendedUse?: string | undefined;
+  location?: string | undefined; // region / area name
+  widthMm?: number | undefined; heightMm?: number | undefined; depthMm?: number | undefined;
+  material?: string | undefined; // supplier material name, e.g. "Oak"
+  excludedMaterials?: string[] | undefined;
+  finish?: string | undefined; // supplier finish name, e.g. "Clear finish"
+  style?: string | undefined;
+  budgetMax?: number | undefined; currency?: string | undefined;
+  requiredDate?: string | undefined; // ISO date of finished piece
+  dateMeaning?: "delivered" | "collection" | undefined;
+  essential?: string[] | undefined; // check keys that are essential, e.g. ["timing","budget"]
 }
 
 /** Configurable freshness rules (days). */

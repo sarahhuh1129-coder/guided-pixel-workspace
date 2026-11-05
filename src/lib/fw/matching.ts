@@ -110,7 +110,7 @@ function optionToMatch(o: SupplierOption, ds: SupplierDataset): Match {
     categories: c ? [c.furnitureType.toLowerCase()] : [], construction: c ? [c.construction] : [],
     materials: appMaterialsOf(o, ds), finishes: [], limits: {},
     portfolio: [], lastUpdated: o.sourceUpdated.supplier ?? o.retrievedAt,
-    pricingNote: o.minimumProjectValue.amount !== null ? `Minimum project value £${o.minimumProjectValue.amount.toLocaleString()} (not a quote)` : undefined,
+    ...(o.minimumProjectValue.amount !== null ? { pricingNote: `Minimum project value £${o.minimumProjectValue.amount.toLocaleString()} (not a quote)` } : {}),
   };
   const conflicts = o.checks.filter((x) => x.status === "conflict");
   return { workshop, checks: o.checks, overall: o.overall, outdated: o.stale, option: o,
