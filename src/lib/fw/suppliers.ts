@@ -7,7 +7,8 @@
 import type { CheckStatus, Check } from "./matching";
 import type { DesignState, Material, Finish, Project } from "./types";
 
-type Row = Record<string, unknown>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- rows mirror workbook columns
+type Row = any;
 export interface SupplierDataset {
   suppliers: Row[]; capabilities: Row[]; materials: Row[]; availability: Row[];
   performance: Row[]; commercial: Row[]; portfolio: Row[];
