@@ -1,6 +1,6 @@
 import type { DesignState, Project, QId } from "./types";
 import { MATERIALS } from "./template";
-import { BUDGETS, matchAll, viable, type Match } from "./matching";
+import { BUDGETS, matchAll, viable, supplierSource, type Match } from "./matching";
 import { DEMO_WORKSHOPS } from "./workshops";
 
 export const STAGES = [
@@ -53,7 +53,7 @@ export function buildQuestion(id: QId, p: Project, ms: Match[] = matchAll(p)): Q
         { value: "Home office", label: "Home office" }, { value: "Hallway / utility", label: "Hallway / utility" }, NS ] };
     case "location": {
       return { id, input: "none", workshops: true, text: "Where is the project? That decides which partner workshops can reach you.",
-        options: [...REGIONS.map((r) => ({ value: r, label: r, hint: `${DEMO_WORKSHOPS.filter((w) => w.serviceAreas.includes(r as never)).length} workshops` })), NS] };
+        options: [...REGIONS.map((r) => ({ value: r, label: r, hint: `${areaCount(r)} workshops` })), NS] };
     }
     case "room":
       return { id, input: "text", text: "Which room will it go in?", options: ["Living room", "Bedroom", "Study", "Hallway", "Dining room"].map((x) => ({ value: x, label: x })).concat(NS) };
@@ -129,4 +129,12 @@ export function unresolved(p: Project, ms: Match[]) {
   p.designerIdeas.forEach((d) => d.questions.forEach((q) => out.push(q)));
   out.push("Artisan quote required.");
   return out;
+}
+
+function areaCount(r: string) {
+  const src = supplierSource();
+  if (src === "failed") return 0;
+  if (src === "legacy") return DEMO_WORKSHOPS.filter((w) => w.serviceAreas.includes(r as never)).length;
+  const london = ["london", "croydon", "bromley"];
+  return src.suppliers.filter((s) => String(s.service_areas ?? "").split(";").map((x) => x.trim().toLowerCase()).some((a) => a === r.toLowerCase() || (r === "London" && london.includes(a)))).length;
 }
