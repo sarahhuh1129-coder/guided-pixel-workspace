@@ -203,7 +203,7 @@ function Workspace() {
         <section className="relative h-[38vh] shrink-0 bg-stage lg:h-auto lg:flex-1">
           {showInspiration ? (
             <div className="h-full overflow-y-auto p-4 lg:p-8">
-              <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Inspiration · real workshop portfolio examples (demo records) — not your design</p>
+              <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Supplier records (demo data) · examples only — not your design</p>
               <div className="grid grid-cols-2 gap-3">
                 {viable(matches).concat(matches.filter((m) => m.overall === "conflict")).map((m) => (
                   <figure key={m.workshop.id} className={cn(m.overall === "conflict" && "opacity-50")}>
