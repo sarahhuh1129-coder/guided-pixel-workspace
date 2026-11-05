@@ -15,6 +15,7 @@ import { BriefReview } from "@/components/fw/BriefReview";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { ArrowLeft } from "lucide-react";
 
 const Shelf3D = lazy(() => import("@/components/fw/Shelf3D"));
 
@@ -51,7 +52,7 @@ function Workspace() {
   setSupplierSource(suppliers.data ?? "failed");
   const matches = useMemo(() => (p && suppliers.data ? matchAll(p) : []), [p, suppliers.data]);
   if (missing) return <div className="p-10 text-center">Project not found. <Link to="/" className="text-primary underline">Back to projects</Link></div>;
-  if (!p || (suppliers.isPending)) return <div className="p-10 text-center text-muted-foreground">Loading supplier records…</div>;
+  if (!p) return <div className="grid h-[100dvh] place-items-center"><TypingDots /></div>;
 
   const conflicts = essentialConflicts(p, matches);
   const qid = nextQuestionId(p);
@@ -193,7 +194,7 @@ function Workspace() {
   return (
     <div className="flex h-[100dvh] flex-col bg-background">
       <header className="flex items-center justify-between border-b px-4 py-2.5">
-        <Link to="/" className="font-display text-lg font-semibold">Framewright</Link>
+        <div className="flex items-center gap-2"><Button asChild variant="ghost" size="sm" className="gap-1 px-2"><Link to="/" aria-label="Back to projects"><ArrowLeft className="h-4 w-4" />Back</Link></Button><Link to="/" className="font-display text-lg font-semibold">Framewright</Link></div>
         <input value={p.name} onChange={(e) => update((x) => ({ ...x, name: e.target.value }))} className="w-48 truncate rounded bg-transparent px-2 py-1 text-center text-sm hover:bg-muted focus:bg-muted focus:outline-none" aria-label="Project name" />
         <span className="text-xs text-muted-foreground">{submitted ? `Submitted v${p.snapshots.length}` : "Draft"}</span>
       </header>
@@ -202,16 +203,10 @@ function Workspace() {
         {/* MAIN: large furniture preview */}
         <section className="relative h-[38vh] shrink-0 bg-stage lg:h-auto lg:flex-1">
           {showInspiration ? (
-            <div className="h-full overflow-y-auto p-4 lg:p-8">
-              <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Supplier records (demo data) · examples only — not your design</p>
-              <div className="grid grid-cols-2 gap-3">
-                {viable(matches).concat(matches.filter((m) => m.overall === "conflict")).map((m) => (
-                  <figure key={m.workshop.id} className={cn(m.overall === "conflict" && "opacity-50")}>
-                    {m.workshop.portfolio[0] ? <img src={m.workshop.portfolio[0].src} alt={m.workshop.portfolio[0].caption} width={1024} height={768} loading="lazy" className="aspect-[4/3] w-full rounded-lg object-cover" />
-                      : <div className="grid aspect-[4/3] w-full place-items-center rounded-lg border border-dashed bg-card p-3 text-center text-xs text-muted-foreground">{m.option?.capability ? `${m.option.capability.material} · ${m.option.capability.construction}` : "—"}<br />No portfolio image supplied</div>}
-                    <figcaption className="mt-1 text-xs text-muted-foreground">{m.workshop.name}</figcaption>
-                  </figure>
-                ))}
+            <div className="grid h-full place-items-center p-6 text-center animate-in fade-in duration-700">
+              <div className="max-w-sm">
+                <p className="font-display text-2xl font-semibold">Let's shape your piece</p>
+                <p className="mt-2 text-sm text-muted-foreground">Answer a few questions in the chat. Your 3D preview appears here once you pick a direction.</p>
               </div>
             </div>
           ) : (
@@ -260,18 +255,19 @@ function Workspace() {
               </button>
             ))}
           </nav>
-          <div className={cn("border-b px-4 py-1.5 text-[11px]", suppliers.isError ? "bg-danger-soft text-destructive" : "text-muted-foreground")}>
-            {suppliers.isError ? "Supplier lookup failed — no workshop matches can be shown right now. Nothing has been assumed."
-              : `Supplier records: demo data (imported example, not a live connection) · checked ${new Date(suppliers.data!.retrievedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`}
-            {suppliers.isError && <button className="ml-2 underline" onClick={() => suppliers.refetch()}>Retry</button>}
-          </div>
+          {suppliers.isError && (
+            <div className="border-b bg-danger-soft px-4 py-1.5 text-[11px] text-destructive">
+              Supplier lookup failed — no workshop matches can be shown right now. Nothing has been assumed.
+              <button className="ml-2 underline" onClick={() => suppliers.refetch()}>Retry</button>
+            </div>
+          )}
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
             {mode === "review" ? (
               <BriefReview p={p} matches={matches} onEdit={revisit} onChange={update} />
             ) : (
               <>
                 {p.messages.map((m) => (
-                  <div key={m.id} className={cn("max-w-[90%] text-sm", m.role === "user" ? "ml-auto rounded-2xl rounded-br-sm bg-primary px-3 py-2 text-primary-foreground" : "")}>
+                  <div key={m.id} className={cn("max-w-[90%] text-sm animate-in fade-in slide-in-from-bottom-2 duration-300", m.role === "user" ? "ml-auto rounded-2xl rounded-br-sm bg-primary px-3 py-2 text-primary-foreground" : "")}>
                     {m.text}
                     {m.workshops && <WorkshopDetails matches={matches} saved={p.savedWorkshops} onSave={(wid) => update((x) => ({ ...x, savedWorkshops: x.savedWorkshops.includes(wid) ? x.savedWorkshops.filter((y) => y !== wid) : [...x.savedWorkshops, wid] }))} />}
                   </div>
@@ -294,7 +290,7 @@ function Workspace() {
                     <WorkshopDetails matches={matches} saved={p.savedWorkshops} onSave={() => {}} />
                   </div>
                 )) : q && <QuestionCard key={q.id} q={q} p={p} matches={matches} onAnswer={answer} onDesign={(patch, l) => proposeDesign(patch, l, false)} onPhotos={(photos) => update((x) => ({ ...x, photos }))} />}
-                {busy && <div className="text-sm text-muted-foreground">Thinking…</div>}
+                {busy && <TypingDots />}
                 <div ref={chatEnd} />
               </>
             )}
@@ -359,7 +355,7 @@ function QuestionCard({ q, p, matches, onAnswer, onDesign, onPhotos }: {
   };
   const okM = ["width", "height", "depth"].every((k) => Number(m[k as keyof typeof m]) > 0);
   return (
-    <div className="space-y-2 text-sm">
+    <div className="space-y-2 text-sm animate-in fade-in slide-in-from-bottom-2 duration-500">
       <p>{q.text}</p>
       {q.workshops && <WorkshopDetails matches={matches} saved={p.savedWorkshops} onSave={() => {}} />}
       {q.input === "photo" && (
@@ -406,6 +402,14 @@ function QuestionCard({ q, p, matches, onAnswer, onDesign, onPhotos }: {
         ))}
       </div>
       {q.id === "refine" && <DesignControls d={p.design} onChange={onDesign} />}
+    </div>
+  );
+}
+
+function TypingDots() {
+  return (
+    <div className="flex w-fit items-center gap-1 rounded-2xl bg-muted px-3 py-2.5 animate-in fade-in" role="status" aria-label="Assistant is typing">
+      {[0, 150, 300].map((d) => <span key={d} className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground/60" style={{ animationDelay: `${d}ms` }} />)}
     </div>
   );
 }
