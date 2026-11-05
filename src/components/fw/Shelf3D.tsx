@@ -1,3 +1,4 @@
+import type React from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, ContactShadows } from "@react-three/drei";
 import type { DesignState } from "@/lib/fw/types";
@@ -17,7 +18,7 @@ function Board({ p, s, color }: { p: [number, number, number]; s: [number, numbe
 function Shelving({ d }: { d: DesignState }) {
   const W = d.width / 100, H = d.height / 100, D = d.depth / 100;
   const color = d.material === "painted-mdf" ? d.colour : MATERIALS[d.material].color;
-  const boards: JSX.Element[] = [];
+  const boards: React.ReactElement[] = [];
   const add = (p: [number, number, number], s: [number, number, number], k: string, c = color) =>
     boards.push(<Board key={k} p={p} s={s} color={c} />);
   add([-W / 2 + T / 2, H / 2, 0], [T, H, D], "l");

@@ -32,7 +32,7 @@ export function checkWorkshop(w: Workshop, p: Project, design: DesignState = p.d
   const checks: Check[] = [];
   const add = (key: string, label: string, status: CheckStatus, detail: string) => checks.push({ key, label, status, detail });
 
-  const region = a.location as Region | undefined;
+  const region = a.location as Region | "not-sure" | undefined;
   if (!region || region === "not-sure") add("area", "Service area", "confirm", "Your location isn't set yet.");
   else if (w.serviceAreas.includes(region)) add("area", "Service area", "supported", `Covers ${region}.`);
   else add("area", "Service area", "conflict", `Records list ${w.serviceAreas.join(", ")} only.`);

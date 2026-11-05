@@ -41,10 +41,10 @@ export function WorkshopDetails({ matches, saved, onSave }: { matches: Match[]; 
                 <StatusPill s={m.overall} />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">{m.workshop.profile}</p>
-              <figure className="mt-2">
+              {m.workshop.portfolio[0] && <figure className="mt-2">
                 <img src={m.workshop.portfolio[0].src} alt={m.workshop.portfolio[0].caption} loading="lazy" width={1024} height={768} className="aspect-[4/3] w-full rounded-md object-cover" />
                 <figcaption className="mt-1 text-[11px] text-muted-foreground">Workshop portfolio example (demo) — {m.workshop.portfolio[0].caption}. Not your design.</figcaption>
-              </figure>
+              </figure>}
               <ul className="mt-2 space-y-1">
                 {m.checks.map((c) => (
                   <li key={c.key} className="flex items-start gap-2 text-xs">

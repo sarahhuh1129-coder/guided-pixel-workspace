@@ -64,9 +64,9 @@ function Workspace() {
       if (id === "material" && value !== "not-sure") n.design = validateDesign({ ...n.design, material: value as DesignState["material"] }).design;
       if (id === "direction") {
         const base = { ...n.design, ...(n.measurements.status !== "missing" ? { width: n.measurements.width!, height: n.measurements.height!, depth: Math.min(n.measurements.depth!, 60) } : {}) };
-        const d = validateDesign({ ...base, ...DIRECTIONS[value].apply(base) }).design;
+        const d = validateDesign({ ...base, ...DIRECTIONS[value]!.apply(base) }).design;
         n.design = d;
-        n.versions = [...n.versions, { id: uid(), label: DIRECTIONS[value].label, design: d, at: Date.now() }];
+        n.versions = [...n.versions, { id: uid(), label: DIRECTIONS[value]!.label, design: d, at: Date.now() }];
       }
       const qText = buildQuestion(id, x, matchAll(x)).text;
       n.messages = [...x.messages, msg("assistant", qText), msg("user", labelFor(id, value, n))];
@@ -94,7 +94,7 @@ function Workspace() {
     update((x) => {
       if (x.versions.length < 2) return x;
       const v = x.versions.slice(0, -1);
-      return { ...x, design: v[v.length - 1].design, versions: v, messages: [...x.messages, msg("assistant", `Undone — back to "${v[v.length - 1].label}".`)] };
+      return { ...x, design: v[v.length - 1]!.design, versions: v, messages: [...x.messages, msg("assistant", `Undone — back to "${v[v.length - 1]!.label}".`)] };
     });
   }
 
@@ -195,7 +195,7 @@ function Workspace() {
               <div className="grid grid-cols-2 gap-3">
                 {viable(matches).concat(matches.filter((m) => m.overall === "conflict")).map((m) => (
                   <figure key={m.workshop.id} className={cn(m.overall === "conflict" && "opacity-50")}>
-                    <img src={m.workshop.portfolio[0].src} alt={m.workshop.portfolio[0].caption} width={1024} height={768} loading="lazy" className="aspect-[4/3] w-full rounded-lg object-cover" />
+                    <img src={m.workshop.portfolio[0]?.src} alt={m.workshop.portfolio[0]?.caption} width={1024} height={768} loading="lazy" className="aspect-[4/3] w-full rounded-lg object-cover" />
                     <figcaption className="mt-1 text-xs text-muted-foreground">{m.workshop.name}</figcaption>
                   </figure>
                 ))}

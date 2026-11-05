@@ -8,7 +8,7 @@ function Row({ label, value, unit, min, max, step = 1, onChange }: { label: stri
   return (
     <div>
       <div className="mb-1 flex justify-between text-xs"><span>{label}</span><span className="font-medium tabular-nums">{value}{unit ? ` ${unit}` : ""}</span></div>
-      <Slider value={[value]} min={min} max={max} step={step} onValueChange={([v]) => onChange(v)} />
+      <Slider value={[value]} min={min} max={max} step={step} onValueChange={([v]) => v !== undefined && onChange(v)} />
     </div>
   );
 }
