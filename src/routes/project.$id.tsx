@@ -48,7 +48,7 @@ function Workspace() {
 
   const suppliers = useQuery({ queryKey: ["supplier-dataset"], queryFn: () => getSupplierDataset(), refetchOnWindowFocus: true, staleTime: 30_000, retry: 1 });
   // Source is set before computing matches so every recheck uses the latest supplier records.
-  setSupplierSource(suppliers.data ?? (suppliers.isError ? "failed" : "failed"));
+  setSupplierSource(suppliers.data ?? "failed");
   const matches = useMemo(() => (p && suppliers.data ? matchAll(p) : []), [p, suppliers.data]);
   if (missing) return <div className="p-10 text-center">Project not found. <Link to="/" className="text-primary underline">Back to projects</Link></div>;
   if (!p || (suppliers.isPending)) return <div className="p-10 text-center text-muted-foreground">Loading supplier records…</div>;
