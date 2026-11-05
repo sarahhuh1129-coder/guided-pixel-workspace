@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Framewright domain logic lives in `src/lib/fw/` (flow, rule-based workshop matching, template rules); UI only calls it. Why: supplier constraints must be checked explicitly, not by the AI.
+- Projects persist in localStorage for the customer-only MVP; move to Lovable Cloud when role dashboards are added. Why: no accounts yet.
+- AI (`/api/interpret`) only converts free text into structured answers/design patches; all changes pass `validateDesign` and match rechecks.
