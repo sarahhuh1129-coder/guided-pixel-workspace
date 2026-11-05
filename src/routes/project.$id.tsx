@@ -4,7 +4,10 @@ import { toast } from "sonner";
 import type { DesignState, Project, QId } from "@/lib/fw/types";
 import { getProject, saveProject, uid } from "@/lib/fw/storage";
 import { buildQuestion, DIRECTIONS, labelFor, nextQuestionId, STAGES, stageOf } from "@/lib/fw/flow";
-import { essentialConflicts, matchAll, viable } from "@/lib/fw/matching";
+import { essentialConflicts, matchAll, viable, setSupplierSource } from "@/lib/fw/matching";
+import { requirementsFromProject } from "@/lib/fw/suppliers";
+import { getSupplierDataset } from "@/lib/fw/suppliers.functions";
+import { useQuery } from "@tanstack/react-query";
 import { validateDesign, MATERIALS } from "@/lib/fw/template";
 import { WorkshopDetails } from "@/components/fw/WorkshopDetails";
 import { DesignControls } from "@/components/fw/DesignControls";
@@ -43,9 +46,12 @@ function Workspace() {
   useEffect(() => { if (p) saveProject(p); }, [p]); // autosave so refreshes keep progress
   useEffect(() => { chatEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [p?.messages.length, mode, pending]);
 
-  const matches = useMemo(() => (p ? matchAll(p) : []), [p]);
+  const suppliers = useQuery({ queryKey: ["supplier-dataset"], queryFn: () => getSupplierDataset(), refetchOnWindowFocus: true, staleTime: 30_000, retry: 1 });
+  // Source is set before computing matches so every recheck uses the latest supplier records.
+  setSupplierSource(suppliers.data ?? "failed");
+  const matches = useMemo(() => (p && suppliers.data ? matchAll(p) : []), [p, suppliers.data]);
   if (missing) return <div className="p-10 text-center">Project not found. <Link to="/" className="text-primary underline">Back to projects</Link></div>;
-  if (!p) return <div className="p-10 text-center text-muted-foreground">Loading…</div>;
+  if (!p || (suppliers.isPending)) return <div className="p-10 text-center text-muted-foreground">Loading supplier records…</div>;
 
   const conflicts = essentialConflicts(p, matches);
   const qid = nextQuestionId(p);
@@ -138,7 +144,7 @@ function Workspace() {
     try {
       const r = await fetch("/api/interpret", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
         message: text, question: q ? { id: q.id, text: q.text, options: q.options.map((o) => o.value) } : null, design: p!.design,
-        context: { answers: p!.answers, template: "shelving", materials: Object.keys(MATERIALS) } }) });
+        context: { answers: p!.answers, template: "shelving", materials: Object.keys(MATERIALS) }, requirements: requirementsFromProject(p!) }) });
       const out = await r.json();
       if (!r.ok) { update((x) => ({ ...x, messages: [...x.messages, msg("assistant", out.error ?? "Something went wrong.")] })); return; }
       update((x) => {
@@ -154,8 +160,14 @@ function Workspace() {
     } finally { setBusy(false); }
   }
 
-  function primary() {
+  async function primary() {
     if (mode === "review") {
+      // Recheck the supplier database before submission, even if earlier data is cached.
+      const fresh = await suppliers.refetch();
+      if (fresh.isError || !fresh.data) { toast.error("Couldn't recheck supplier records. Please try again before submitting."); return; }
+      setSupplierSource(fresh.data);
+      const now = matchAll(p!);
+      if (viable(now).length !== viable(matches).length) toast(`Supplier records changed: potential matches ${viable(matches).length} → ${viable(now).length}.`);
       update((x) => {
         const { snapshots, messages, ...brief } = x;
         const v = snapshots.length + 1;
@@ -191,11 +203,12 @@ function Workspace() {
         <section className="relative h-[38vh] shrink-0 bg-stage lg:h-auto lg:flex-1">
           {showInspiration ? (
             <div className="h-full overflow-y-auto p-4 lg:p-8">
-              <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Inspiration · real workshop portfolio examples (demo records) — not your design</p>
+              <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Supplier records (demo data) · examples only — not your design</p>
               <div className="grid grid-cols-2 gap-3">
                 {viable(matches).concat(matches.filter((m) => m.overall === "conflict")).map((m) => (
                   <figure key={m.workshop.id} className={cn(m.overall === "conflict" && "opacity-50")}>
-                    <img src={m.workshop.portfolio[0]?.src} alt={m.workshop.portfolio[0]?.caption} width={1024} height={768} loading="lazy" className="aspect-[4/3] w-full rounded-lg object-cover" />
+                    {m.workshop.portfolio[0] ? <img src={m.workshop.portfolio[0].src} alt={m.workshop.portfolio[0].caption} width={1024} height={768} loading="lazy" className="aspect-[4/3] w-full rounded-lg object-cover" />
+                      : <div className="grid aspect-[4/3] w-full place-items-center rounded-lg border border-dashed bg-card p-3 text-center text-xs text-muted-foreground">{m.option?.capability ? `${m.option.capability.material} · ${m.option.capability.construction}` : "—"}<br />No portfolio image supplied</div>}
                     <figcaption className="mt-1 text-xs text-muted-foreground">{m.workshop.name}</figcaption>
                   </figure>
                 ))}
@@ -247,6 +260,11 @@ function Workspace() {
               </button>
             ))}
           </nav>
+          <div className={cn("border-b px-4 py-1.5 text-[11px]", suppliers.isError ? "bg-danger-soft text-destructive" : "text-muted-foreground")}>
+            {suppliers.isError ? "Supplier lookup failed — no workshop matches can be shown right now. Nothing has been assumed."
+              : `Supplier records: demo data (imported example, not a live connection) · checked ${new Date(suppliers.data!.retrievedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`}
+            {suppliers.isError && <button className="ml-2 underline" onClick={() => suppliers.refetch()}>Retry</button>}
+          </div>
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
             {mode === "review" ? (
               <BriefReview p={p} matches={matches} onEdit={revisit} onChange={update} />

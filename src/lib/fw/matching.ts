@@ -1,6 +1,7 @@
 import type { DesignState, Project, Region } from "./types";
 import { DEMO_WORKSHOPS, type Workshop } from "./workshops";
 import { MATERIALS } from "./template";
+import { findSupplierOptions, requirementsFromProject, appMaterialsOf, type SupplierDataset, type SupplierOption } from "./suppliers";
 
 export type CheckStatus = "supported" | "confirm" | "conflict";
 export interface Check { key: string; label: string; status: CheckStatus; detail: string }
@@ -10,6 +11,7 @@ export interface Match {
   overall: CheckStatus;
   outdated: boolean;
   summary: string;
+  option?: SupplierOption; // present when matched against the supplier database
 }
 
 export const BUDGETS: Record<string, { label: string; max?: number }> = {
@@ -94,7 +96,30 @@ export function checkWorkshop(w: Workshop, p: Project, design: DesignState = p.d
   return { workshop: w, checks, overall, outdated, summary };
 }
 
+/** Supplier source: "legacy" = built-in fictional records (tests), dataset = supplier database, "failed" = lookup failed (no matches shown). */
+let source: SupplierDataset | "legacy" | "failed" = "legacy";
+export function setSupplierSource(s: SupplierDataset | "legacy" | "failed") { source = s; }
+export const supplierSource = () => source;
+
+function optionToMatch(o: SupplierOption, ds: SupplierDataset): Match {
+  const c = o.capability;
+  const workshop: Workshop = {
+    id: o.supplierId, demo: o.demo, name: `${o.supplierName}${o.demo ? " (demo data)" : ""}`,
+    serviceAreas: o.serviceAreas as Region[],
+    profile: c ? `${c.construction} ${c.furnitureType.toLowerCase()} in ${c.material} · ${c.features} · ${c.exclusions}` : "No matching capability record.",
+    categories: c ? [c.furnitureType.toLowerCase()] : [], construction: c ? [c.construction] : [],
+    materials: appMaterialsOf(o, ds), finishes: [], limits: {},
+    portfolio: [], lastUpdated: o.sourceUpdated.supplier ?? o.retrievedAt,
+    ...(o.minimumProjectValue.amount !== null ? { pricingNote: `Minimum project value £${o.minimumProjectValue.amount.toLocaleString()} (not a quote)` } : {}),
+  };
+  const conflicts = o.checks.filter((x) => x.status === "conflict");
+  return { workshop, checks: o.checks, overall: o.overall, outdated: o.stale, option: o,
+    summary: conflicts.length ? `Conflicts: ${conflicts.map((x) => x.label).join(", ")}` : `${o.checks.filter((x) => x.status === "supported").length} checks supported, ${o.checks.filter((x) => x.status === "confirm").length} need confirmation` };
+}
+
 export function matchAll(p: Project, design: DesignState = p.design): Match[] {
+  if (source === "failed") return [];
+  if (source !== "legacy") { const ds = source; return findSupplierOptions(ds, requirementsFromProject(p, design)).all.map((o) => optionToMatch(o, ds)); }
   const order = { supported: 0, confirm: 1, conflict: 2 };
   return DEMO_WORKSHOPS.map((w) => checkWorkshop(w, p, design)).sort((x, y) => order[x.overall] - order[y.overall]);
 }
