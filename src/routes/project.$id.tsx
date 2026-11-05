@@ -347,6 +347,7 @@ function QuestionCard({ q, p, matches, onAnswer, onDesign, onPhotos }: {
 }) {
   const [m, setM] = useState({ width: p.measurements.width?.toString() ?? "", height: p.measurements.height?.toString() ?? "", depth: p.measurements.depth?.toString() ?? "" });
   const [date, setDate] = useState("");
+  const [cam, setCam] = useState(false);
   const [marker, setMarker] = useState<{ x: number; y: number } | null>(null);
   const upload = async (files: FileList | null) => {
     if (!files) return;
@@ -361,9 +362,10 @@ function QuestionCard({ q, p, matches, onAnswer, onDesign, onPhotos }: {
       {q.input === "photo" && (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
-            <label className="cursor-pointer rounded-md border bg-card px-3 py-1.5 text-xs hover:bg-muted">Take photo<input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => upload(e.target.files)} /></label>
+            <button type="button" onClick={() => setCam(true)} className="rounded-md border bg-card px-3 py-1.5 text-xs hover:bg-muted">Take photo</button>
             <label className="cursor-pointer rounded-md border bg-card px-3 py-1.5 text-xs hover:bg-muted">Upload photos<input type="file" accept="image/*" multiple className="hidden" onChange={(e) => upload(e.target.files)} /></label>
           </div>
+          {cam && <CameraCapture onClose={() => setCam(false)} onShot={(dataUrl) => { onPhotos([...p.photos, { id: uid(), dataUrl }]); setCam(false); }} onFallback={(files) => { setCam(false); upload(files); }} />}
           {p.photos[0] && (
             <>
               <p className="text-xs text-muted-foreground">Tap the photo to mark where the piece should go.</p>
@@ -410,6 +412,36 @@ function TypingDots() {
   return (
     <div className="flex w-fit items-center gap-1 rounded-2xl bg-muted px-3 py-2.5 animate-in fade-in" role="status" aria-label="Assistant is typing">
       {[0, 150, 300].map((d) => <span key={d} className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground/60" style={{ animationDelay: `${d}ms` }} />)}
+    </div>
+  );
+}
+
+function CameraCapture({ onClose, onShot, onFallback }: { onClose: () => void; onShot: (d: string) => void; onFallback: (f: FileList | null) => void }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let stream: MediaStream | null = null;
+    navigator.mediaDevices?.getUserMedia({ video: { facingMode: "environment" }, audio: false })
+      .then((s) => { stream = s; if (video.current) { video.current.srcObject = s; video.current.play().catch(() => {}); } })
+      .catch(() => setErr("Couldn't open the camera. Allow camera access, or use your device camera below."));
+    if (!navigator.mediaDevices) setErr("This browser can't open the camera here. Use your device camera below.");
+    return () => stream?.getTracks().forEach((t) => t.stop());
+  }, []);
+  const snap = () => {
+    const v = video.current; if (!v || !v.videoWidth) return;
+    const s = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight));
+    const c = document.createElement("canvas"); c.width = v.videoWidth * s; c.height = v.videoHeight * s;
+    c.getContext("2d")!.drawImage(v, 0, 0, c.width, c.height);
+    onShot(c.toDataURL("image/jpeg", 0.8));
+  };
+  return (
+    <div className="space-y-2 rounded-lg border bg-card p-2 animate-in fade-in">
+      {err ? <p className="text-xs text-destructive">{err}</p> : <video ref={video} playsInline muted className="aspect-[4/3] w-full rounded bg-muted object-cover" />}
+      <div className="flex flex-wrap gap-2">
+        {!err && <Button size="sm" onClick={snap}>Capture</Button>}
+        {err && <label className="cursor-pointer rounded-md border px-3 py-1.5 text-xs hover:bg-muted">Open device camera<input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onFallback(e.target.files)} /></label>}
+        <Button size="sm" variant="ghost" onClick={onClose}>Cancel</Button>
+      </div>
     </div>
   );
 }
