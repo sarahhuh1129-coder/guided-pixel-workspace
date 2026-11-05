@@ -1,0 +1,65 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { createOpenAI } from "@ai-sdk/openai";
+import { Output, streamText } from "ai";
+import { z } from "zod";
+import { createLovableAiGatewayRunIdFetch } from "@/lib/fw/run-id.server";
+
+const n = <T extends z.ZodTypeAny>(t: T) => t.nullable();
+const schema = z.object({
+  reply: z.string(),
+  answer: n(z.string()),
+  design: z.object({
+    width: n(z.number()), height: n(z.number()), depth: n(z.number()), columns: n(z.number()), shelves: n(z.number()),
+    cupboards: n(z.boolean()), cupboardHeight: n(z.number()),
+    material: n(z.enum(["oak", "walnut", "ash", "birch-ply", "painted-mdf"])),
+    finish: n(z.enum(["oil", "lacquer", "matte-paint"])),
+    colour: n(z.string()),
+  }),
+  designerIdea: n(z.string()),
+  unresolvedQuestions: z.array(z.string()),
+});
+
+const INSTRUCTIONS = `You interpret a customer's free-text message inside Framewright, a furniture design-brief tool. The current template is shelving/storage.
+Return JSON only per the schema.
+- "answer": if the message answers the current question, set it to the matching option value when one fits, otherwise a short faithful paraphrase. Else null.
+- "design": set only fields the customer explicitly asks to change (cm, absolute values computed from the current design). All others null.
+  colour is a hex string, only for painted finishes.
+- "designerIdea": if they want something outside the template (curves, lighting, a different furniture type, unusual joinery), summarise it; else null. Add open questions to unresolvedQuestions.
+- "reply": 1-2 warm sentences. NEVER invent workshop capabilities, prices, stock or delivery dates. Never give a price — say an artisan quote is required.`;
+
+export const Route = createFileRoute("/api/interpret")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const key = process.env.LOVABLE_API_KEY;
+        if (!key) return Response.json({ error: "AI is not configured." }, { status: 500 });
+        const body = (await request.json()) as { message: string; question: unknown; design: unknown; context: unknown };
+        if (!body?.message || String(body.message).length > 2000) return Response.json({ error: "Invalid message." }, { status: 400 });
+        const runId = createLovableAiGatewayRunIdFetch();
+        const provider = createOpenAI({
+          baseURL: "https://ai.gateway.lovable.dev/v1",
+          apiKey: key,
+          headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
+          fetch: runId.fetch,
+        });
+        try {
+          const result = streamText({
+            model: provider.responses("openai/gpt-6-astra"),
+            system: INSTRUCTIONS,
+            output: Output.object({ schema }),
+            messages: [{ role: "user", content: JSON.stringify({ currentQuestion: body.question, currentDesign: body.design, context: body.context, message: body.message }) }],
+            abortSignal: request.signal,
+            providerOptions: { openai: { store: false, forceReasoning: true, reasoningEffort: "low", reasoningSummary: "auto", include: ["reasoning.encrypted_content"] } },
+          });
+          const output = await result.output;
+          return Response.json(output);
+        } catch (e: unknown) {
+          const status = (e as { statusCode?: number })?.statusCode ?? 500;
+          console.error("interpret failed", e);
+          const msg = status === 429 ? "The assistant is busy — please try again shortly." : status === 402 ? "AI credits have run out for this workspace." : "The assistant couldn't understand that right now. You can still use the choices and controls.";
+          return Response.json({ error: msg }, { status });
+        }
+      },
+    },
+  },
+});
