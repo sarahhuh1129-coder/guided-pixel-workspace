@@ -292,7 +292,7 @@ function Workspace() {
           <Button variant="outline" onClick={() => { saveProject(p); toast.success("Progress saved"); }}>Save progress</Button>
           {mode === "review" && <Button variant="ghost" onClick={() => setMode("chat")}>Back to chat</Button>}
         </div>
-        <Button onClick={primary} disabled={mode === "review" && submitted && p.snapshots.length > 0 && p.updatedAt <= p.snapshots[p.snapshots.length - 1].submittedAt + 1000}>{primaryLabel}</Button>
+        <Button onClick={primary} >{primaryLabel}</Button>
       </footer>
     </div>
   );
