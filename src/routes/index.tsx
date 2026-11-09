@@ -11,6 +11,8 @@ export const Route = createFileRoute("/")({
     { name: "description", content: "Explore furniture ideas in your space, guided by what partner workshops can offer." },
     { property: "og:title", content: "Framewright — shape your furniture idea" },
     { property: "og:description", content: "Explore furniture ideas in your space, guided by what partner workshops can offer." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
   ] }),
   component: Home,
 });
