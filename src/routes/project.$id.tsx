@@ -1,4 +1,3 @@
-import { DEFAULT_DESIGN } from "@/lib/fw/template";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -44,8 +43,6 @@ function Workspace() {
   const [busy, setBusy] = useState(false);
   const [askDesigner, setAskDesigner] = useState(false);
   const chatEnd = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState<"3d" | "ai">("3d");
-  const ai = useAiImage(p?.design ?? DEFAULT_DESIGN, p?.answers ?? {}, !!p?.answers.direction);
 
   useEffect(() => { const x = getProject(id); if (x) setP(x); else setMissing(true); }, [id]);
   useEffect(() => { if (p) saveProject(p); }, [p]); // autosave so refreshes keep progress
