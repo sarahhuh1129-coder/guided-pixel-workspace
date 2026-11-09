@@ -1,7 +1,7 @@
 import type { DesignState, Project } from './types';
 import { FINISHES, MATERIALS, validateDesign } from './template';
 
-export type ImageDesignInput = { design: DesignState; room?: string; style?: string };
+export type ImageDesignInput = { design: DesignState; room?: string | undefined; style?: string | undefined };
 
 export function imageInput(project: Project): ImageDesignInput {
   return { design: validateDesign(project.design).design, room: project.answers.room, style: project.answers.style };

@@ -50,12 +50,13 @@ async function observeDenials(body: ReadableStream<Uint8Array>) {
       }
     } catch { /* Ignore metadata */ }
   } });
-  const reader = body.pipeThrough(new TextDecoderStream()).getReader();
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
   try {
     while (true) {
       const chunk = await reader.read();
       if (chunk.done) break;
-      parser.feed(chunk.value);
+      parser.feed(decoder.decode(chunk.value, { stream: true }));
       if (denial) { await persistImageBlock(403, denial); denial = undefined; }
     }
   } finally { reader.releaseLock(); }

@@ -3,6 +3,13 @@ import { flushSync } from "react-dom";
 
 type ImagePayload = { type?: string; b64_json?: string; error?: { message?: string } };
 
+async function responseError(response: Response): Promise<Error> {
+  const text = await response.text().catch(() => "");
+  let message = text;
+  try { const body = JSON.parse(text); message = typeof body.error === "string" ? body.error : body.error?.message ?? body.message ?? text; } catch { /* Plain safe error */ }
+  return new Error(message || `Picture creation failed (${response.status}).`);
+}
+
 export async function streamImage(
   endpoint: string,
   input: Record<string, unknown> | FormData,
@@ -31,7 +38,7 @@ export async function streamImage(
   };
   const res = await send(true);
   if (!res.ok || !res.body) {
-    throw new Error(`Image generation failed: ${res.status} ${await res.text().catch(() => "")}`);
+    throw await responseError(res);
   }
 
   let sawCompleted = false;
@@ -39,6 +46,7 @@ export async function streamImage(
   let streamError: string | undefined;
   const parser = createParser({
     onEvent(event) {
+      if (streamError) return;
       let payload: ImagePayload | undefined;
       try {
         payload = JSON.parse(event.data) as ImagePayload;
@@ -50,7 +58,7 @@ export async function streamImage(
         streamError = payload?.error?.message ?? "Image generation failed";
         return;
       }
-      const type = event.event || payload?.type;
+      const type = event.event === "message" || !event.event ? payload?.type : event.event;
       if (
         type !== "image_generation.partial_image" &&
         type !== "image_generation.completed" &&
@@ -91,7 +99,7 @@ export async function streamImage(
   if (!sawAnyEvent) {
     const replay = await send(false);
     if (!replay.ok) {
-      throw new Error(`Image generation failed: ${replay.status} ${await replay.text().catch(() => "")}`);
+      throw await responseError(replay);
     }
     const json = (await replay.json()) as { data?: { b64_json?: string }[] };
     const b64 = json.data?.[0]?.b64_json;
