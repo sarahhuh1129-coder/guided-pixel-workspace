@@ -35,7 +35,8 @@ export const Route = createFileRoute("/api/interpret")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const key = process.env["LOVABLE_API_KEY"];
+        const ownKey = process.env["OPENAI_API_KEY"];
+        const key = ownKey || process.env["LOVABLE_API_KEY"];
         if (!key) return Response.json({ error: "AI is not configured." }, { status: 500 });
         const body = (await request.json()) as { message: string; question: unknown; design: unknown; context: unknown; requirements?: SupplierRequirements };
         if (!body?.message || String(body.message).length > 2000) return Response.json({ error: "Invalid message." }, { status: 400 });
@@ -49,15 +50,19 @@ export const Route = createFileRoute("/api/interpret")({
             reviews: o.reviews, unmetOrUnverified: o.unmet, stale: o.stale })) };
         } catch (e) { console.error("supplier lookup failed", e); supplierLookup = { error: "Supplier records unavailable" }; }
         const runId = createLovableAiGatewayRunIdFetch();
-        const provider = createOpenAI({
-          baseURL: "https://ai.gateway.lovable.dev/v1",
-          apiKey: key,
-          headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
-          fetch: runId.fetch,
-        });
+        // Your own OpenAI key is used when saved; otherwise the built-in AI.
+        const provider = ownKey
+          ? createOpenAI({ apiKey: ownKey })
+          : createOpenAI({
+              baseURL: "https://ai.gateway.lovable.dev/v1",
+              apiKey: key,
+              headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
+              fetch: runId.fetch,
+            });
+        const modelId = ownKey ? (process.env["OPENAI_MODEL"] || "gpt-6-astra") : "openai/gpt-6-astra";
         try {
           const result = streamText({
-            model: provider.responses("openai/gpt-6-astra"),
+            model: provider.responses(modelId),
             system: INSTRUCTIONS,
             output: Output.object({ schema }),
             messages: [{ role: "user", content: JSON.stringify({ currentQuestion: body.question, currentDesign: body.design, context: body.context, supplierLookup, message: body.message }) }],
@@ -69,7 +74,7 @@ export const Route = createFileRoute("/api/interpret")({
         } catch (e: unknown) {
           const status = (e as { statusCode?: number })?.statusCode ?? 500;
           console.error("interpret failed", e);
-          const msg = status === 429 ? "The assistant is busy — please try again shortly." : status === 402 ? "AI credits have run out for this workspace." : "The assistant couldn't understand that right now. You can still use the choices and controls.";
+          const msg = status === 429 ? "The assistant is busy — please try again shortly." : status === 402 ? "AI credits have run out for this workspace." : status === 401 ? "The OpenAI key was rejected — please check it." : "The assistant couldn't understand that right now. You can still use the choices and controls.";
           return Response.json({ error: msg }, { status });
         }
       },
