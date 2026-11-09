@@ -217,7 +217,8 @@ function Workspace() {
                   <Suspense fallback={null}><Shelf3D design={compare.design} /></Suspense>
                 </div>
               )}
-              <div className="relative">
+              <div className="relative overflow-hidden">
+                {roomBg && p.photos[0] && <img src={p.photos[0].dataUrl} alt="Your room" className="absolute inset-0 h-full w-full object-cover" />}
                 <Suspense fallback={<div className="grid h-full place-items-center text-sm text-muted-foreground">Loading 3D preview…</div>}>
                   <Shelf3D design={p.design} />
                 </Suspense>
@@ -232,6 +233,7 @@ function Workspace() {
           )}
           {!showInspiration && (
             <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center gap-2">
+              {p.photos[0] && <Button size="sm" variant="secondary" onClick={() => setRoomBg((v) => !v)}>{roomBg ? "Studio backdrop" : "Room photo"}</Button>}
               <Button size="sm" variant="secondary" onClick={undo} disabled={p.versions.length < 2}>Undo</Button>
               {p.versions.length > 1 && (
                 <select value={compareId ?? ""} onChange={(e) => setCompareId(e.target.value || null)} className="h-8 rounded-md border bg-card px-2 text-xs" aria-label="Compare with earlier version">
