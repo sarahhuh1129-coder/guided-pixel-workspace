@@ -35,7 +35,7 @@ export const Route = createFileRoute("/api/interpret")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const ownKey = process.env["OPENAI_API_KEY"];
+        const ownKey = ""; // built-in AI only
         if (!ownKey && !process.env["LOVABLE_API_KEY"]) return Response.json({ error: "AI is not configured." }, { status: 500 });
         const body = (await request.json()) as { message: string; question: unknown; design: unknown; context: unknown; requirements?: SupplierRequirements };
         if (!body?.message || String(body.message).length > 2000) return Response.json({ error: "Invalid message." }, { status: 400 });
