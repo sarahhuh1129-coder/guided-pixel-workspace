@@ -50,7 +50,7 @@ export default function Shelf3D({ design }: { design: DesignState }) {
   const H = design.height / 100;
   const dist = Math.max(design.width, design.height) / 100 * 1.6 + 1;
   return (
-    <Canvas shadows camera={{ position: [dist * 0.5, H * 0.7, dist], fov: 40 }}>
+    <Canvas shadows gl={{ alpha: true }} style={{ background: "transparent" }} camera={{ position: [dist * 0.5, H * 0.7, dist], fov: 40 }}>
       <ambientLight intensity={0.6} />
       <directionalLight position={[3, 5, 4]} intensity={1.3} castShadow shadow-mapSize={[1024, 1024]} />
       <Shelving d={design} />
