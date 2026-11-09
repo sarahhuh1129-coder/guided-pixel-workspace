@@ -38,6 +38,7 @@ function Workspace() {
   const [missing, setMissing] = useState(false);
   const [mode, setMode] = useState<Mode>("chat");
   const [compareId, setCompareId] = useState<string | null>(null);
+  const [roomBg, setRoomBg] = useState(true);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
   const [askDesigner, setAskDesigner] = useState(false);
