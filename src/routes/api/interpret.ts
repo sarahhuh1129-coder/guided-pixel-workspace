@@ -36,8 +36,7 @@ export const Route = createFileRoute("/api/interpret")({
     handlers: {
       POST: async ({ request }) => {
         const ownKey = process.env["OPENAI_API_KEY"];
-        const key = ownKey || process.env["LOVABLE_API_KEY"];
-        if (!key) return Response.json({ error: "AI is not configured." }, { status: 500 });
+        if (!ownKey && !process.env["LOVABLE_API_KEY"]) return Response.json({ error: "AI is not configured." }, { status: 500 });
         const body = (await request.json()) as { message: string; question: unknown; design: unknown; context: unknown; requirements?: SupplierRequirements };
         if (!body?.message || String(body.message).length > 2000) return Response.json({ error: "Invalid message." }, { status: 400 });
         let supplierLookup: unknown;
@@ -50,33 +49,33 @@ export const Route = createFileRoute("/api/interpret")({
             reviews: o.reviews, unmetOrUnverified: o.unmet, stale: o.stale })) };
         } catch (e) { console.error("supplier lookup failed", e); supplierLookup = { error: "Supplier records unavailable" }; }
         const runId = createLovableAiGatewayRunIdFetch();
-        // Your own OpenAI key is used when saved; otherwise the built-in AI.
-        const provider = ownKey
-          ? createOpenAI({ apiKey: ownKey })
-          : createOpenAI({
-              baseURL: "https://ai.gateway.lovable.dev/v1",
-              apiKey: key,
-              headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
-              fetch: runId.fetch,
+        const lovableKey = process.env["LOVABLE_API_KEY"];
+        const builtIn = lovableKey ? { provider: createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey: lovableKey, headers: { "Lovable-API-Key": lovableKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" }, fetch: runId.fetch }), model: "openai/gpt-6-astra" } : null;
+        // Your own OpenAI key goes first; the built-in AI is the fallback if it fails.
+        const routes = [...(ownKey ? [{ provider: createOpenAI({ apiKey: ownKey }), model: process.env["OPENAI_MODEL"] || "gpt-6-astra", own: true }] : []), ...(builtIn ? [{ ...builtIn, own: false }] : [])];
+        let lastStatus = 500; let ownKeyNote = "";
+        for (const r of routes) {
+          try {
+            const result = streamText({
+              model: r.provider.responses(r.model),
+              system: INSTRUCTIONS,
+              output: Output.object({ schema }),
+              messages: [{ role: "user", content: JSON.stringify({ currentQuestion: body.question, currentDesign: body.design, context: body.context, supplierLookup, message: body.message }) }],
+              abortSignal: request.signal,
+              maxRetries: r.own ? 0 : 2,
+              providerOptions: { openai: { store: false, forceReasoning: true, reasoningEffort: "low", reasoningSummary: "auto", include: ["reasoning.encrypted_content"] } },
             });
-        const modelId = ownKey ? (process.env["OPENAI_MODEL"] || "gpt-6-astra") : "openai/gpt-6-astra";
-        try {
-          const result = streamText({
-            model: provider.responses(modelId),
-            system: INSTRUCTIONS,
-            output: Output.object({ schema }),
-            messages: [{ role: "user", content: JSON.stringify({ currentQuestion: body.question, currentDesign: body.design, context: body.context, supplierLookup, message: body.message }) }],
-            abortSignal: request.signal,
-            providerOptions: { openai: { store: false, forceReasoning: true, reasoningEffort: "low", reasoningSummary: "auto", include: ["reasoning.encrypted_content"] } },
-          });
-          const output = await result.output;
-          return Response.json(output);
-        } catch (e: unknown) {
-          const status = (e as { statusCode?: number })?.statusCode ?? 500;
-          console.error("interpret failed", e);
-          const msg = status === 429 ? "The assistant is busy — please try again shortly." : status === 402 ? "AI credits have run out for this workspace." : status === 401 ? "The OpenAI key was rejected — please check it." : "The assistant couldn't understand that right now. You can still use the choices and controls.";
-          return Response.json({ error: msg }, { status });
+            return Response.json(await result.output);
+          } catch (e: unknown) {
+            if (request.signal.aborted) return new Response(null, { status: 499 });
+            const err = e as { statusCode?: number; cause?: { statusCode?: number; message?: string }; message?: string };
+            lastStatus = err.statusCode ?? err.cause?.statusCode ?? 500;
+            console.error(r.own ? "interpret failed on own OpenAI key, falling back" : "interpret failed", e);
+            if (r.own) ownKeyNote = /credit|quota|billing/i.test(String(err.cause?.message ?? err.message)) ? "Your OpenAI account has no credits left." : "Your OpenAI key didn't work.";
+          }
         }
+        const msg = lastStatus === 429 ? "The assistant is busy — please try again shortly." : lastStatus === 402 ? "AI credits have run out for this workspace." : `${ownKeyNote} The assistant couldn't reply right now. You can still use the choices and controls.`.trim();
+        return Response.json({ error: msg }, { status: lastStatus >= 400 && lastStatus < 600 ? lastStatus : 503 });
       },
     },
   },
