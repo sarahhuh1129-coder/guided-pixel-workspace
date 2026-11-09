@@ -51,6 +51,14 @@ export interface Snapshot {
   brief: Omit<Project, "snapshots" | "messages">;
 }
 
+export interface GeneratedImage {
+  id: string;
+  dataUrl: string;
+  signature: string;
+  at: number;
+  label: string;
+}
+
 export interface Project {
   id: string;
   name: string;

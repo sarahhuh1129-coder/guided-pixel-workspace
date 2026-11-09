@@ -32,4 +32,6 @@ use the editor.
 - Framewright domain logic lives in `src/lib/fw/` (flow, rule-based workshop matching, template rules); UI only calls it. Why: supplier constraints must be checked explicitly, not by the AI.
 - Projects persist in localStorage for the customer-only MVP; move to Lovable Cloud when role dashboards are added. Why: no accounts yet.
 - AI (`/api/interpret`) only converts free text into structured answers/design patches; all changes pass `validateDesign` and match rechecks.
+- AI pictures use a validated design-to-prompt module and a streaming gateway route; image history stays in IndexedDB, separate from localStorage briefs, to avoid quota failures and keep customer images private without accounts.
+- Image provider access denials persist in a service-only Cloud table and gate new image calls; this prevents automatic replay across refreshes and server restarts.
 - Supplier records live in Lovable Cloud tables mirroring the workbook sheets (`suppliers`, `supplier_*`); derived values are generated columns, private contacts sit in `supplier_contacts` with no customer access. Matching is the pure `findSupplierOptions` in `src/lib/fw/suppliers.ts`, run server-side (server fn + `/api/interpret`) and client-side on server-fetched records. Why: one rule set, AI only explains its results.

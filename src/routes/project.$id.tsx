@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { ArrowLeft } from "lucide-react";
+import { AiImagePanel, PreviewSwitch, useAiImage } from "@/components/fw/AiImagePanel";
 
 const Shelf3D = lazy(() => import("@/components/fw/Shelf3D"));
 
@@ -25,6 +26,8 @@ export const Route = createFileRoute("/project/$id")({
     { name: "description", content: "Shape your furniture idea with a guided conversation and live 3D preview." },
     { property: "og:title", content: "Design workspace — Framewright" },
     { property: "og:description", content: "Shape your furniture idea with a guided conversation and live 3D preview." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
   ] }),
   component: Workspace,
 });
@@ -39,6 +42,8 @@ function Workspace() {
   const [mode, setMode] = useState<Mode>("chat");
   const [compareId, setCompareId] = useState<string | null>(null);
   const [roomBg, setRoomBg] = useState(true);
+  const [preview, setPreview] = useState<"3d" | "image">("3d");
+  const aiImage = useAiImage(p);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
   const [askDesigner, setAskDesigner] = useState(false);
@@ -194,16 +199,21 @@ function Workspace() {
 
   return (
     <div className="flex h-[100dvh] flex-col bg-background">
-      <header className="flex items-center justify-between border-b px-4 py-2.5">
-        <div className="flex items-center gap-2"><Button asChild variant="ghost" size="sm" className="gap-1 px-2"><Link to="/" aria-label="Back to projects"><ArrowLeft className="h-4 w-4" />Back</Link></Button><Link to="/" className="font-display text-lg font-semibold">Framewright</Link></div>
-        <input value={p.name} onChange={(e) => update((x) => ({ ...x, name: e.target.value }))} className="w-48 truncate rounded bg-transparent px-2 py-1 text-center text-sm hover:bg-muted focus:bg-muted focus:outline-none" aria-label="Project name" />
-        <span className="text-xs text-muted-foreground">{submitted ? `Submitted v${p.snapshots.length}` : "Draft"}</span>
+      <header className="flex items-center justify-between gap-2 border-b px-3 py-2.5 sm:px-4">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2"><Button asChild variant="ghost" size="sm" className="gap-1 px-2"><Link to="/" aria-label="Back to projects"><ArrowLeft className="h-4 w-4" />Back</Link></Button><Link to="/" className="font-display text-lg font-semibold">Framewright</Link></div>
+        <input value={p.name} onChange={(e) => update((x) => ({ ...x, name: e.target.value }))} className="min-w-0 w-48 flex-1 truncate rounded bg-transparent px-2 py-1 text-center text-sm hover:bg-muted focus:bg-muted focus:outline-none sm:flex-none" aria-label="Project name" />
+        <span className="shrink-0 text-xs text-muted-foreground">{submitted ? `Submitted v${p.snapshots.length}` : "Draft"}</span>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* MAIN: large furniture preview */}
-        <section className="relative h-[38vh] shrink-0 bg-stage lg:h-auto lg:flex-1">
-          {showInspiration ? (
+        <section className="relative flex h-[38vh] shrink-0 flex-col bg-stage lg:h-auto lg:flex-1">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2">
+            <PreviewSwitch value={preview} onChange={setPreview} />
+            <span className="hidden text-xs text-muted-foreground sm:block">{p.design.width} × {p.design.height} × {p.design.depth} cm</span>
+          </div>
+          <div className="relative min-h-0 flex-1">
+          {preview === "image" ? <AiImagePanel state={aiImage} enabled={!showInspiration} /> : showInspiration ? (
             <div className="grid h-full place-items-center p-6 text-center animate-in fade-in duration-700">
               <div className="max-w-sm">
                 <p className="font-display text-2xl font-semibold">Let's shape your piece</p>
@@ -226,13 +236,13 @@ function Workspace() {
               </div>
             </div>
           )}
-          {!showInspiration && (
+          {!showInspiration && preview === "3d" && (
             <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2">
               <span className="rounded bg-card/90 px-2 py-1 text-[11px]">Interactive 3D · shelving template (initial supported template) · indicative until designer & artisan review</span>
               <span className="rounded bg-card/90 px-2 py-1 text-[11px] tabular-nums">{p.design.width} × {p.design.height} × {p.design.depth} cm · {MATERIALS[p.design.material].label}</span>
             </div>
           )}
-          {!showInspiration && (
+          {!showInspiration && preview === "3d" && (
             <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center gap-2">
               {p.photos[0] && <Button size="sm" variant="secondary" onClick={() => setRoomBg((v) => !v)}>{roomBg ? "Studio backdrop" : "Room photo"}</Button>}
               <Button size="sm" variant="secondary" onClick={undo} disabled={p.versions.length < 2}>Undo</Button>
@@ -242,10 +252,11 @@ function Workspace() {
                   {p.versions.slice(0, -1).map((v, i) => <option key={v.id} value={v.id}>v{i + 1}: {v.label}</option>)}
                 </select>
               )}
-              <span className="rounded bg-card/90 px-2 py-1 text-[11px] text-muted-foreground">AI concept images: not connected</span>
               <span className="rounded bg-card/90 px-2 py-1 text-[11px] text-muted-foreground">View in my space (AR): not available yet</span>
             </div>
           )}
+          {preview === "3d" && !showInspiration && aiImage.image && <Button variant="secondary" onClick={() => setPreview("image")} className="absolute bottom-16 right-3 hidden h-24 w-32 overflow-hidden border p-0 lg:flex" aria-label="Open latest AI picture"><img src={aiImage.image.dataUrl} alt="Latest AI furniture picture" className="h-full w-full object-cover" /></Button>}
+          </div>
         </section>
 
         {/* CHAT PANEL */}

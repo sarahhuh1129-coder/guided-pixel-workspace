@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_image_access_state: {
+        Row: {
+          blocked_at: string
+          id: string
+          message: string
+          status: number
+        }
+        Insert: {
+          blocked_at?: string
+          id: string
+          message: string
+          status: number
+        }
+        Update: {
+          blocked_at?: string
+          id?: string
+          message?: string
+          status?: number
+        }
+        Relationships: []
+      }
       supplier_availability: {
         Row: {
           booked_start_slots: number | null
