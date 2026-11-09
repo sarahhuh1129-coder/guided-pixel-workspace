@@ -1,4 +1,3 @@
-import { DEFAULT_DESIGN } from "@/lib/fw/template";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
