@@ -10,18 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ApiGenerateImageRouteImport } from './routes/api/generate-image'
 import { Route as ApiInterpretRouteImport } from './routes/api/interpret'
 import { Route as ProjectIdRouteImport } from './routes/project.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiGenerateImageRoute = ApiGenerateImageRouteImport.update({
-  id: '/api/generate-image',
-  path: '/api/generate-image',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiInterpretRoute = ApiInterpretRouteImport.update({
@@ -37,35 +31,30 @@ const ProjectIdRoute = ProjectIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/interpret': typeof ApiInterpretRoute
   '/project/$id': typeof ProjectIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/interpret': typeof ApiInterpretRoute
   '/project/$id': typeof ProjectIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/interpret': typeof ApiInterpretRoute
   '/project/$id': typeof ProjectIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/generate-image' | '/api/interpret' | '/project/$id'
+  fullPaths: '/' | '/api/interpret' | '/project/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/generate-image' | '/api/interpret' | '/project/$id'
-  id:
-    '__root__' | '/' | '/api/generate-image' | '/api/interpret' | '/project/$id'
+  to: '/' | '/api/interpret' | '/project/$id'
+  id: '__root__' | '/' | '/api/interpret' | '/project/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ApiGenerateImageRoute: typeof ApiGenerateImageRoute
   ApiInterpretRoute: typeof ApiInterpretRoute
   ProjectIdRoute: typeof ProjectIdRoute
 }
@@ -77,13 +66,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/generate-image': {
-      id: '/api/generate-image'
-      path: '/api/generate-image'
-      fullPath: '/api/generate-image'
-      preLoaderRoute: typeof ApiGenerateImageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/interpret': {
@@ -105,7 +87,6 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ApiGenerateImageRoute: ApiGenerateImageRoute,
   ApiInterpretRoute: ApiInterpretRoute,
   ProjectIdRoute: ProjectIdRoute,
 }
