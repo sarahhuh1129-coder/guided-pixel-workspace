@@ -18,7 +18,6 @@ import { cn } from "@/lib/utils";
 import { ArrowLeft } from "lucide-react";
 
 const Shelf3D = lazy(() => import("@/components/fw/Shelf3D"));
-import { AiImagePanel, useAiImage } from "@/components/fw/AiImagePanel";
 
 export const Route = createFileRoute("/project/$id")({
   head: () => ({ meta: [
@@ -219,23 +218,15 @@ function Workspace() {
                 </div>
               )}
               <div className="relative">
-                {view === "3d" ? (
-                  <>
-                    <Suspense fallback={<div className="grid h-full place-items-center text-sm text-muted-foreground">Loading 3D preview…</div>}>
-                      <Shelf3D design={p.design} />
-                    </Suspense>
-                    <button onClick={() => setView("ai")} aria-label="Open AI image" className="absolute bottom-14 right-3 z-10 hidden h-24 w-36 overflow-hidden rounded-md border-2 border-card shadow-lg lg:block"><AiImagePanel s={ai} compact /></button>
-                  </>
-                ) : <AiImagePanel s={ai} />}
+                <Suspense fallback={<div className="grid h-full place-items-center text-sm text-muted-foreground">Loading 3D preview…</div>}>
+                  <Shelf3D design={p.design} />
+                </Suspense>
               </div>
             </div>
           )}
           {!showInspiration && (
             <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2">
-              <div className="pointer-events-auto flex rounded-full bg-card/95 p-0.5 text-xs shadow">
-                {(["3d", "ai"] as const).map((v) => <button key={v} onClick={() => setView(v)} className={cn("rounded-full px-3 py-1", view === v ? "bg-primary text-primary-foreground" : "")}>{v === "3d" ? "3D model" : "AI image"}</button>)}
-              </div>
-              {view === "3d" && <span className="hidden rounded bg-card/90 px-2 py-1 text-[11px] sm:inline">Interactive 3D · shelving template (initial supported template) · indicative until designer & artisan review</span>}
+              <span className="rounded bg-card/90 px-2 py-1 text-[11px]">Interactive 3D · shelving template (initial supported template) · indicative until designer & artisan review</span>
               <span className="rounded bg-card/90 px-2 py-1 text-[11px] tabular-nums">{p.design.width} × {p.design.height} × {p.design.depth} cm · {MATERIALS[p.design.material].label}</span>
             </div>
           )}
