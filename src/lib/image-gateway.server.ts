@@ -30,7 +30,7 @@ export async function generateImage(apiKey: string, prompt: string, stream: bool
     let message = body;
     let kind = '';
     try { const out = JSON.parse(body); message = out.message ?? out.error?.message ?? body; kind = out.type ?? out.error?.type ?? ''; } catch { /* Safe plain response */ }
-    if (upstream.status === 403 && !/credit|limit|region|retention|vendor/.test(kind)) await persistImageBlock(403, message);
+    if (upstream.status === 402 || (upstream.status === 403 && !/region|retention|vendor/.test(kind))) await persistImageBlock(upstream.status, message);
     return new Response(JSON.stringify({ error: message }), { status: upstream.status, headers: { 'Content-Type': 'application/json' } });
   }
   if (!upstream.body || !stream) return upstream;
@@ -41,12 +41,16 @@ export async function generateImage(apiKey: string, prompt: string, stream: bool
   return new Response(browserBody, { status: upstream.status, headers: upstream.headers });
 }
 async function observeDenials(body: ReadableStream<Uint8Array>) {
-  let denial: string | undefined;
+  let denial: { status: number; message: string } | undefined;
   const parser = createParser({ onEvent(event) {
     try {
       const payload = JSON.parse(event.data);
-      if ((event.event === 'error' || payload.type === 'error') && providerDenied(payload.error ?? payload)) {
-        denial = payload.error?.message ?? payload.message ?? 'Image provider access is denied.';
+      const error = payload.error ?? payload;
+      if (event.event === 'error' || payload.type === 'error') {
+        const message = error.message ?? 'Image provider access is denied.';
+        const kind = `${error.type ?? ''} ${error.code ?? ''}`;
+        if (providerDenied(error)) denial = { status: 403, message };
+        else if (/insufficient_credits|credit_limit|ai_disabled|insufficient_balance/.test(kind)) denial = { status: /limit|disabled/.test(kind) ? 403 : 402, message };
       }
     } catch { /* Ignore metadata */ }
   } });
@@ -57,7 +61,7 @@ async function observeDenials(body: ReadableStream<Uint8Array>) {
       const chunk = await reader.read();
       if (chunk.done) break;
       parser.feed(decoder.decode(chunk.value, { stream: true }));
-      if (denial) { await persistImageBlock(403, denial); denial = undefined; }
+      if (denial) { await persistImageBlock(denial.status, denial.message); denial = undefined; }
     }
   } finally { reader.releaseLock(); }
 }
