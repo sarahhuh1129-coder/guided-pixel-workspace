@@ -1,5 +1,6 @@
 import type React from "react";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
+import { useEffect } from "react";
 import { OrbitControls, ContactShadows } from "@react-three/drei";
 import type { DesignState } from "@/lib/fw/types";
 import { MATERIALS } from "@/lib/fw/template";
@@ -46,14 +47,24 @@ function Shelving({ d }: { d: DesignState }) {
   return <group>{boards}</group>;
 }
 
-export default function Shelf3D({ design }: { design: DesignState }) {
+function Snapshot({ design, onSnapshot }: { design: DesignState; onSnapshot: (dataUrl: string) => void }) {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    const t = setTimeout(() => { try { onSnapshot(gl.domElement.toDataURL("image/png")); } catch { /* ignore */ } }, 400);
+    return () => clearTimeout(t);
+  }, [design, gl, onSnapshot]);
+  return null;
+}
+
+export default function Shelf3D({ design, onSnapshot }: { design: DesignState; onSnapshot?: (dataUrl: string) => void }) {
   const H = design.height / 100;
   const dist = Math.max(design.width, design.height) / 100 * 1.6 + 1;
   return (
-    <Canvas shadows gl={{ alpha: true }} style={{ background: "transparent" }} camera={{ position: [dist * 0.5, H * 0.7, dist], fov: 40 }}>
+    <Canvas shadows gl={{ alpha: true, preserveDrawingBuffer: true }} style={{ background: "transparent" }} camera={{ position: [dist * 0.5, H * 0.7, dist], fov: 40 }}>
       <ambientLight intensity={0.6} />
       <directionalLight position={[3, 5, 4]} intensity={1.3} castShadow shadow-mapSize={[1024, 1024]} />
       <Shelving d={design} />
+      {onSnapshot && <Snapshot design={design} onSnapshot={onSnapshot} />}
       <ContactShadows position={[0, 0, 0]} opacity={0.35} scale={8} blur={2.5} far={3} />
       <OrbitControls target={[0, H / 2, 0]} enablePan={false} minDistance={1} maxDistance={8} maxPolarAngle={Math.PI / 2} />
     </Canvas>
