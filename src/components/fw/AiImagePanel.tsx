@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Box, ImageIcon, LoaderCircle, RefreshCw } from 'lucide-react';
+import { Box, Home, ImageIcon, LoaderCircle, RefreshCw } from 'lucide-react';
 import type { GeneratedImage, Project } from '@/lib/fw/types';
 import { MATERIALS } from '@/lib/fw/template';
 import { imageInput, visualSignature } from '@/lib/fw/imagePrompt';
@@ -26,6 +26,8 @@ export function useAiImage(project: Project | null) {
   const projectId = project?.id;
   const signature = project ? visualSignature(imageInput(project)) : '';
   const enabled = Boolean(project?.answers.direction);
+  const snapshot = useRef<string | null>(null);
+  const setSnapshot = useCallback((dataUrl: string) => { snapshot.current = dataUrl; }, []);
 
   useEffect(() => {
     if (!projectId) return;
@@ -99,11 +101,44 @@ export function useAiImage(project: Project | null) {
     return () => clearTimeout(timer);
   }, [ready, enabled, signature, revision, generate]);
 
+  const placeInRoom = async () => {
+    const p = current.current;
+    const room = p?.photos[0]?.dataUrl;
+    if (!p || !room || running.current) return;
+    if (!snapshot.current) { setError('Open the 3D model view once so its picture can be used.'); setPhase('error'); return; }
+    running.current = true;
+    paused.current = true; // don't auto-start concept pictures over this one
+    setPhase('creating'); setError(null); setPartial(null);
+    let completed: string | null = null;
+    try {
+      const form = new FormData();
+      form.append('design', JSON.stringify(imageInput(p).design));
+      form.append('room', await (await fetch(room)).blob(), 'room.jpg');
+      form.append('model3d', await (await fetch(snapshot.current)).blob(), 'model.png');
+      form.append('partial_images', '1');
+      await streamImage('/api/place-image', form, (data, final) => {
+        if (current.current?.id !== p.id) return;
+        if (final) completed = data;
+        setPartial(data);
+      });
+      if (!completed) throw new Error('No finished picture was returned.');
+      const image: GeneratedImage = { id: crypto.randomUUID(), dataUrl: completed, signature: visualSignature(imageInput(p)), at: Date.now(), label: `In your room · ${MATERIALS[p.design.material].label}`, kind: 'room' };
+      setHistory((images) => {
+        const next = [image, ...images].slice(0, 6);
+        void saveImageHistory(p.id, next).catch(() => setSaveError('This picture is visible, but could not be saved on this device.'));
+        return next;
+      });
+      setSelected(image.id); setPartial(null); setPhase('done');
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'The room picture could not be created.');
+      setPartial(null); setPhase('error');
+    } finally { running.current = false; }
+  };
   const regenerate = () => {
     paused.current = false;
     void generate(true);
   };
-  return { history, phase, partial, error, saveError, selected, setSelected, regenerate,
+  return { history, phase, partial, error, saveError, selected, setSelected, regenerate, placeInRoom, setSnapshot,
     image: history.find((image) => image.id === selected) ?? history[0],
     working: phase === 'queued' || phase === 'creating', signature };
 }
@@ -116,9 +151,9 @@ export function PreviewSwitch({ value, onChange }: { value: '3d' | 'image'; onCh
   </div>;
 }
 
-export function AiImagePanel({ state, enabled }: { state: AiImageState; enabled: boolean }) {
+export function AiImagePanel({ state, enabled, roomPhoto }: { state: AiImageState; enabled: boolean; roomPhoto?: string | undefined }) {
   const url = state.partial ?? state.image?.dataUrl;
-  const stale = state.image && state.image.signature !== state.signature;
+  const stale = state.image && state.image.kind !== 'room' && state.image.signature !== state.signature;
   return <div className="flex h-full min-h-0 flex-col" aria-label="AI furniture picture">
     <div className="relative min-h-0 flex-1 overflow-hidden">
       {url ? <img src={url} alt={state.partial ? 'Furniture picture being created' : state.image?.label ?? 'AI furniture concept'} className={cn('h-full w-full object-contain transition-[filter] duration-700 motion-reduce:transition-none', state.partial ? 'blur-2xl' : 'blur-0')} /> : <div className="grid h-full place-items-center p-4 text-center text-muted-foreground"><ImageIcon className="h-10 w-10" aria-hidden /></div>}
@@ -129,7 +164,10 @@ export function AiImagePanel({ state, enabled }: { state: AiImageState; enabled:
     <div className="shrink-0 border-t bg-card px-3 py-2">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0 text-[11px] text-muted-foreground">AI impression · not to scale{stale && !state.partial && <span className="block">Earlier design</span>}</div>
-        <Button variant="outline" size="sm" disabled={!enabled || state.working} onClick={state.regenerate}><RefreshCw />Regenerate</Button>
+        <div className="flex shrink-0 gap-2">
+          {roomPhoto && <Button size="sm" disabled={!enabled || state.working} onClick={() => void state.placeInRoom()}><Home />Place in my room</Button>}
+          <Button variant="outline" size="sm" disabled={!enabled || state.working} onClick={state.regenerate}><RefreshCw />Regenerate</Button>
+        </div>
       </div>
       {state.saveError && <p className="mt-1 text-xs text-destructive">{state.saveError}</p>}
       {state.history.length > 0 && <div className="mt-2 flex gap-2 overflow-x-auto" aria-label="Generated-image history">{state.history.map((image, index) => <Button key={image.id} variant="ghost" onClick={() => state.setSelected(image.id)} title={image.label} aria-label={`View picture ${index + 1}: ${image.label}`} aria-pressed={state.image?.id === image.id} className={cn('h-12 w-16 shrink-0 overflow-hidden rounded-md border p-0', state.image?.id === image.id && 'border-primary ring-1 ring-primary')}><img src={image.dataUrl} alt="" className="h-full w-full object-cover" /></Button>)}</div>}

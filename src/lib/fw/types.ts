@@ -57,6 +57,7 @@ export interface GeneratedImage {
   signature: string;
   at: number;
   label: string;
+  kind?: 'concept' | 'room';
 }
 
 export interface Project {
