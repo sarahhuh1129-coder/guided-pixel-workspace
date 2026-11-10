@@ -1,29 +1,18 @@
-# Live AI image + interactive 3D, side by side
+# Remove photo backdrop, add "Place in my room" AI picture
 
-## Recommendation
-Keep both, with different jobs:
-- **3D view = the exact design.** True measurements, shelves, cupboards. Updates instantly. This is what workshops build from.
-- **AI image = the mood.** A realistic photo-style picture of the piece in a room, in the chosen wood, finish and style. Labelled "AI impression — not to scale".
-
-A simple toggle at the top of the preview: **3D model | AI image**. On phones it is one tab at a time; on desktop the image also appears as a small thumbnail in the corner of the 3D view so both are visible.
-
-## User experience
-1. User answers in chat or changes a control (material, size, style, room...).
-2. The AI image panel shows "Image being created..." with a soft blurred placeholder.
-3. As the picture streams in, it sharpens step by step ("Image creating...").
-4. The finished image appears, with a "Regenerate" button and the previous images kept in a small history strip.
-5. The 3D view keeps updating instantly the whole time; it never waits for the image.
-
-## Rules so it stays fast and affordable
-- Only create a new image once the user pauses (about 2 seconds after the last change), and only when something visible changed (material, finish, style, size, shelves/cupboards, room). Chat answers that change nothing visual do not trigger one.
-- If a new change arrives mid-image, the old one is dropped and the new one starts.
-- The prompt is built from the validated design only, so the image never shows things the design does not allow.
-- Images are saved with the project so they reappear after refresh.
-- If credits run out or creation fails, the panel says so plainly and the 3D view keeps working.
+## What changes for you
+1. **Room photo backdrop removed** — the 3D preview goes back to a plain background, and the "Studio backdrop / Room photo" button disappears. Your uploaded photo is still kept with the project.
+2. **New "Place in my room" button** in the AI image view (only shown once you've uploaded a room photo and picked a design direction).
+   - Tap it: the AI takes your room photo plus a snapshot of your current 3D shelving and creates a realistic picture of that exact piece standing in your room.
+   - Same live feel as today: "Image being created…" then a blurry picture that sharpens.
+   - Result is saved in the picture history row, labelled "In your room", alongside the normal AI pictures.
+   - Only runs when you press the button (not automatically), since it uses more credits.
+3. If you have several room photos, it uses the first one (the one shown in your brief).
 
 ## Technical details
-- New streaming server route `src/routes/api/generate-image.ts` calling the Lovable AI Gateway with default image model `openai/gpt-image-2.5-sunburst`, `stream: true`, forwarding SSE partial frames.
-- `src/lib/fw/imagePrompt.ts`: pure function design → prompt + "visual signature" hash (debounce/skip when unchanged). Small unit test.
-- `src/components/fw/AiImagePanel.tsx`: client stream parser, blur on partials, status labels, history, error states (402/429 messages).
-- Preview area in `project.$id.tsx` gets the 3D / AI image toggle; `Shelf3D` unchanged.
-- Images stored in a Cloud storage bucket, URL saved on the local project record.
+- `project.$id.tsx`: delete `roomBg` state, backdrop `<img>`, and toggle button. Keep `Shelf3D` transparent canvas (harmless).
+- `Shelf3D.tsx`: enable `preserveDrawingBuffer` and expose a capture callback so the current 3D view can be exported as a PNG for the AI.
+- New server route `/api/place-image` (streaming): validates design + two images (room photo, 3D snapshot, size-limited), checks the existing persisted access block, calls the gateway image **edits** endpoint with `openai/gpt-image-2.5-sunburst`, multipart, `stream: true`. Reuses denial persistence from `image-gateway.server.ts`.
+- `imagePrompt.ts`: add `buildPlacementPrompt(design)` — "place the shelving shown in image 2 into the room in image 1, keep room unchanged, match perspective/lighting, keep exact bays/shelves/cupboards/material", built from validated design only.
+- `AiImagePanel.tsx`: add `placeInRoom()` to the hook sharing the same phase/partial/history/error handling; history items get a `kind: 'concept' | 'room'` label. No auto-retry on errors.
+- Test: `buildPlacementPrompt` includes exact column/shelf counts and material, and ignores injected instructions in room/style text.
