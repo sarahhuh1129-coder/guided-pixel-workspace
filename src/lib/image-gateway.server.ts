@@ -25,6 +25,23 @@ export async function generateImage(apiKey: string, prompt: string, stream: bool
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'X-Lovable-AIG-SDK': 'fetch' },
     body: JSON.stringify({ model: imageSettings.model, prompt, ...(stream ? { stream: true, partial_images: 1 } : {}) }),
   });
+  return handleUpstream(upstream, stream);
+}
+
+export async function editImage(apiKey: string, prompt: string, images: Blob[], stream: boolean) {
+  const run = createLovableAiGatewayRunIdFetch();
+  const form = new FormData();
+  form.append('model', imageSettings.model);
+  form.append('prompt', prompt);
+  images.forEach((image, i) => form.append('image[]', image, `image-${i + 1}.png`));
+  if (stream) { form.append('stream', 'true'); form.append('partial_images', '1'); }
+  const upstream = await run.fetch(`${imageSettings.baseURL}/v1/images/edits`, {
+    method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, 'X-Lovable-AIG-SDK': 'fetch' }, body: form,
+  });
+  return handleUpstream(upstream, stream);
+}
+
+async function handleUpstream(upstream: Response, stream: boolean) {
   if (!upstream.ok) {
     const body = await upstream.text();
     let message = body;
