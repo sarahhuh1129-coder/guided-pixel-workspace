@@ -15,6 +15,13 @@
       "when": 1794244304015,
       "tag": "0001_ai_image_access_state",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795019130658,
+      "tag": "0002_lock_supplier_tables_server_only",
+      "breakpoints": true
     }
   ]
 }
