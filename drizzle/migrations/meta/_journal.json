@@ -29,6 +29,13 @@
       "when": 1795391511894,
       "tag": "0003_customer_daily_image_allowance",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795391728919,
+      "tag": "0004_count_only_completed_images",
+      "breakpoints": true
     }
   ]
 }

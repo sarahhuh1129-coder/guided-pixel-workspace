@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { buildImagePrompt } from '@/lib/fw/imagePrompt';
 import { generateImage, readImageBlock } from '@/lib/image-gateway.server';
+import { imageCaller, reserveImageAttempt, settleImageAttempt, accountImageResponse } from '@/lib/fw/imageQuota.server';
 
 const inputSchema = z.object({
   design: z.object({
@@ -19,9 +20,17 @@ export const Route = createFileRoute('/api/generate-image')({ server: { handlers
     const key = process.env['LOVABLE_API_KEY'];
     if (!key) return Response.json({ error: 'AI pictures are not configured yet.' }, { status: 401 });
     try {
+      const caller = await imageCaller(request);
+      if (caller instanceof Response) return caller;
       const blocked = await readImageBlock();
       if (blocked) return Response.json({ error: blocked.message }, { status: blocked.status });
-      const response = await generateImage(key, buildImagePrompt(parsed.data), parsed.data.stream);
+      const prompt = buildImagePrompt(parsed.data);
+      const rejected = await reserveImageAttempt(request, caller, 'concept');
+      if (rejected) return rejected;
+      let upstream: Response;
+      try { upstream = await generateImage(key, prompt, parsed.data.stream); }
+      catch (error) { await settleImageAttempt(request, caller, false); throw error; }
+      const response = await accountImageResponse(upstream, request, caller);
       const headers = new Headers({ 'Content-Type': response.headers.get('Content-Type') ?? 'application/json', 'Cache-Control': 'no-cache, no-transform' });
       response.headers.forEach((value, name) => { if (name.startsWith('x-lovable-aig-')) headers.set(name, value); });
       return new Response(response.body, { status: response.status, headers });

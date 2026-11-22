@@ -1,9 +1,9 @@
 # Marketplace gap implementation
 
 ## Current stage: daily image allowance and customer sign-in
-- [ ] Add Google / Lovable sign-in without blocking the existing configurator.
-- [ ] Enforce a shared five-image daily allowance on both image endpoints.
-- [ ] Show usage, daily reset and exhaustion dialog; test access and concurrent requests.
+- [x] Add Google / Lovable sign-in without blocking the existing configurator.
+- [x] Enforce a shared five-image daily allowance on both image endpoints.
+- [x] Show usage, daily reset and exhaustion dialog; test access and concurrent requests.
 
 ## Subsequent stages
 1. Shared projects, secure photos, consumer/workshop/moderator permissions and review queue.
@@ -14,5 +14,6 @@
 6. Full journey and failure-path validation.
 
 ## Decisions needed before later stages
-- Deposit: workshop-defined conditions or 50% of lower quote bound (awaiting answer).
+- Deposit: 50% of the lower quote bound for every order (confirmed).
+- Daily allowance: only completed images count; reserve capacity during generation and release confirmed failures (confirmed).
 - Payment provider, marketplace payout arrangements and reviewed platform legal terms are needed before live payments/contracts.

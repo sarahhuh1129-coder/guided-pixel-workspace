@@ -73,6 +73,9 @@
   --radius: 0.75rem;
   --font-display: "Fraunces", Georgia, serif;
   --font-sans: "Figtree", system-ui, sans-serif;
+  --google-background: #FFFFFF;
+  --google-border: #747775;
+  --google-foreground: #1F1F1F;
   --background: oklch(0.975 0.008 80);
   --foreground: oklch(0.25 0.02 55);
   --card: oklch(0.99 0.005 80);
@@ -114,6 +117,9 @@
 }
 
 .dark {
+  --google-background: #131314;
+  --google-border: #8E918F;
+  --google-foreground: #E3E3E3;
   --background: oklch(0.129 0.042 264.695);
   --foreground: oklch(0.984 0.003 247.858);
   --card: oklch(0.208 0.042 265.755);
@@ -158,5 +164,7 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
   }
-  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: 0; }
 }
+
+.google-sign-in { background: var(--google-background); border-color: var(--google-border); color: var(--google-foreground); }

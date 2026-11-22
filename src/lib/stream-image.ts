@@ -20,6 +20,9 @@ export async function streamImage(
   const send = (stream: boolean) => {
     signal?.throwIfAborted();
     const requestHeaders = new Headers(headers);
+    // A zero-event recovery is a new reserved attempt; the failed stream's
+    // reservation was released by the server. Never replay a completed request ID.
+    if (!stream && requestHeaders.has('x-image-request-id')) requestHeaders.set('x-image-request-id', crypto.randomUUID());
     let body: FormData | string;
     if (input instanceof FormData) {
       const form = new FormData();

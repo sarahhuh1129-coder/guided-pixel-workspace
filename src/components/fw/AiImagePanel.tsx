@@ -7,8 +7,37 @@ import { loadImageHistory, saveImageHistory } from '@/lib/fw/imageHistory';
 import { streamImage } from '@/lib/stream-image';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useQuery } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { supabase } from '@/integrations/supabase/client';
+import { useCustomer, CustomerAccount } from './CustomerAccount';
+import { getImageUsage } from '@/lib/fw/imageQuota.functions';
+import { imageUsageDay } from '@/lib/fw/imageQuota';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 export function useAiImage(project: Project | null) {
+  const { user } = useCustomer();
+  const getUsage = useServerFn(getImageUsage);
+  const [quotaOpen, setQuotaOpen] = useState(false);
+  const [day, setDay] = useState(imageUsageDay());
+  const usage = useQuery({ queryKey: ['image-usage', user?.id, day], queryFn: () => getUsage(), enabled: Boolean(user), refetchOnWindowFocus: true, staleTime: 0, retry: false });
+  useEffect(() => {
+    const reset = usage.data?.resetsAt;
+    if (!reset) return;
+    const timer = setTimeout(() => { setDay(imageUsageDay()); setQuotaOpen(false); }, Math.max(1, new Date(reset).getTime() - Date.now() + 50));
+    return () => clearTimeout(timer);
+  }, [usage.data?.resetsAt]);
+  const accountId = user?.id;
+  const historyKey = project ? (accountId ? `${project.id}:${accountId}` : project.id) : '';
+  const quotaRef = useRef(usage);
+  quotaRef.current = usage;
+  const accountRef = useRef(accountId);
+  accountRef.current = accountId;
+  const requestHeaders = async () => {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) throw new Error('Sign in to create AI pictures.');
+    return { Authorization: `Bearer ${data.session.access_token}`, 'x-image-request-id': crypto.randomUUID() };
+  };
   const [history, setHistory] = useState<GeneratedImage[]>([]);
   const [ready, setReady] = useState(false);
   const [phase, setPhase] = useState<'idle' | 'queued' | 'creating' | 'done' | 'error'>('idle');
@@ -33,7 +62,9 @@ export function useAiImage(project: Project | null) {
     if (!projectId) return;
     let active = true;
     setReady(false);
-    void loadImageHistory(projectId).then((images) => {
+    paused.current = false;
+    setHistory([]); setSelected(null); setError(null); setPartial(null); setPhase('idle');
+    void loadImageHistory(historyKey).then((images) => {
       if (!active) return;
       setHistory(images);
       setSelected(images[0]?.id ?? null);
@@ -45,11 +76,18 @@ export function useAiImage(project: Project | null) {
       setSaveError('Picture history cannot be saved in this browser.');
     });
     return () => { active = false; };
-  }, [projectId]);
+  }, [projectId, historyKey]);
 
   const generate = useCallback(async (force = false) => {
     const p = current.current;
-    if (!p || !p.answers.direction || paused.current) return;
+    if (!p || !p.answers.direction || paused.current || !accountRef.current) return;
+    const owner = accountRef.current;
+    const quota = quotaRef.current.data;
+    if (!quota) return;
+    if (quota.used + quota.pending >= quota.limit) {
+      if (quota.used >= quota.limit) setQuotaOpen(true);
+      return;
+    }
     if (running.current) { again.current = force; return; }
     const input = imageInput(p);
     const key = visualSignature(input);
@@ -61,24 +99,25 @@ export function useAiImage(project: Project | null) {
     setPartial(null);
     let completed: string | null = null;
     try {
+      const headers = await requestHeaders();
       await streamImage('/api/generate-image', input, (data, final) => {
-        if (current.current?.id !== p.id) return;
+        if (current.current?.id !== p.id || accountRef.current !== owner) return;
         if (final) completed = data;
         setPartial(data);
-      });
+      }, undefined, headers);
       if (!completed) throw new Error('No finished picture was returned.');
-      if (current.current?.id !== p.id) return;
+      if (current.current?.id !== p.id || accountRef.current !== owner) return;
       const image: GeneratedImage = { id: crypto.randomUUID(), dataUrl: completed, signature: key, at: Date.now(), label: `${MATERIALS[p.design.material].label} · ${p.design.width} × ${p.design.height} cm` };
       setHistory((images) => {
         const next = [image, ...images].slice(0, 6);
-        void saveImageHistory(p.id, next).catch(() => setSaveError('This picture is visible, but could not be saved on this device.'));
+        void saveImageHistory(`${p.id}:${owner}`, next).catch(() => setSaveError('This picture is visible, but could not be saved on this device.'));
         return next;
       });
       setSelected(image.id);
       setPartial(null);
       setPhase('done');
     } catch (failure) {
-      if (current.current?.id !== p.id) return;
+      if (current.current?.id !== p.id || accountRef.current !== owner) return;
       const message = failure instanceof Error ? failure.message : 'The picture could not be created.';
       setError(message);
       setPartial(null);
@@ -86,6 +125,7 @@ export function useAiImage(project: Project | null) {
       // No automatic retries after an error; explicit customer action is required.
       paused.current = true;
     } finally {
+      void quotaRef.current.refetch();
       running.current = false;
       if (!paused.current && (again.current || (current.current && visualSignature(imageInput(current.current)) !== key))) {
         again.current = false;
@@ -95,16 +135,20 @@ export function useAiImage(project: Project | null) {
   }, []);
 
   useEffect(() => {
-    if (!ready || !enabled || paused.current || running.current || last.current === signature) return;
+    if (!ready || !enabled || !accountId || !usage.data || usage.data.used + usage.data.pending >= usage.data.limit || paused.current || running.current || last.current === signature) return;
     setPhase('queued');
     const timer = setTimeout(() => { void generate(); }, 1500);
     return () => clearTimeout(timer);
-  }, [ready, enabled, signature, revision, generate]);
+  }, [ready, enabled, signature, revision, generate, accountId, usage.data]);
 
   const placeInRoom = async () => {
     const p = current.current;
     const room = p?.photos[0]?.dataUrl;
-    if (!p || !room || running.current) return;
+    if (!p || !room || running.current || !accountRef.current) return;
+    const owner = accountRef.current;
+    const quota = quotaRef.current.data;
+    if (!quota) return;
+    if (quota.used + quota.pending >= quota.limit) { if (quota.used >= quota.limit) setQuotaOpen(true); return; }
     if (!snapshot.current) { setError('Open the 3D model view once so its picture can be used.'); setPhase('error'); return; }
     running.current = true;
     paused.current = true; // don't auto-start concept pictures over this one
@@ -116,29 +160,33 @@ export function useAiImage(project: Project | null) {
       form.append('room', await (await fetch(room)).blob(), 'room.jpg');
       form.append('model3d', await (await fetch(snapshot.current)).blob(), 'model.png');
       form.append('partial_images', '1');
+      const headers = await requestHeaders();
       await streamImage('/api/place-image', form, (data, final) => {
-        if (current.current?.id !== p.id) return;
+        if (current.current?.id !== p.id || accountRef.current !== owner) return;
         if (final) completed = data;
         setPartial(data);
-      });
+      }, undefined, headers);
       if (!completed) throw new Error('No finished picture was returned.');
+      if (current.current?.id !== p.id || accountRef.current !== owner) return;
       const image: GeneratedImage = { id: crypto.randomUUID(), dataUrl: completed, signature: visualSignature(imageInput(p)), at: Date.now(), label: `In your room · ${MATERIALS[p.design.material].label}`, kind: 'room' };
       setHistory((images) => {
         const next = [image, ...images].slice(0, 6);
-        void saveImageHistory(p.id, next).catch(() => setSaveError('This picture is visible, but could not be saved on this device.'));
+        void saveImageHistory(`${p.id}:${owner}`, next).catch(() => setSaveError('This picture is visible, but could not be saved on this device.'));
         return next;
       });
       setSelected(image.id); setPartial(null); setPhase('done');
     } catch (failure) {
+      if (current.current?.id !== p.id || accountRef.current !== owner) return;
       setError(failure instanceof Error ? failure.message : 'The room picture could not be created.');
       setPartial(null); setPhase('error');
-    } finally { running.current = false; }
+    } finally { running.current = false; void quotaRef.current.refetch(); }
   };
   const regenerate = () => {
     paused.current = false;
     void generate(true);
   };
   return { history, phase, partial, error, saveError, selected, setSelected, regenerate, placeInRoom, setSnapshot,
+    signedIn: Boolean(accountId), usage: usage.data, usageError: usage.isError, refreshUsage: () => void usage.refetch(), quotaOpen, setQuotaOpen,
     image: history.find((image) => image.id === selected) ?? history[0],
     working: phase === 'queued' || phase === 'creating', signature };
 }
@@ -155,6 +203,7 @@ export function AiImagePanel({ state, enabled, roomPhoto }: { state: AiImageStat
   const url = state.partial ?? state.image?.dataUrl;
   const stale = state.image && state.image.kind !== 'room' && state.image.signature !== state.signature;
   return <div className="flex h-full min-h-0 flex-col" aria-label="AI furniture picture">
+    <Dialog open={state.quotaOpen} onOpenChange={state.setQuotaOpen}><DialogContent className="max-w-sm"><DialogHeader><DialogTitle>You used up your tokens.</DialogTitle><DialogDescription>5 of 5 pictures completed today. Your allowance resets at midnight UTC.</DialogDescription></DialogHeader><Button onClick={() => state.setQuotaOpen(false)}>Back to my design</Button></DialogContent></Dialog>
     <div className="relative min-h-0 flex-1 overflow-hidden">
       {url ? <img src={url} alt={state.partial ? 'Furniture picture being created' : state.image?.label ?? 'AI furniture concept'} className={cn('h-full w-full object-contain transition-[filter] duration-700 motion-reduce:transition-none', state.partial ? 'blur-2xl' : 'blur-0')} /> : <div className="grid h-full place-items-center p-4 text-center text-muted-foreground"><ImageIcon className="h-10 w-10" aria-hidden /></div>}
       {state.working && <div className="absolute inset-0 grid place-items-center"><div role="status" className="flex items-center gap-2 rounded-md bg-card/95 px-4 py-3 text-sm"><LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" />{state.partial ? 'Image creating…' : 'Image being created…'}</div></div>}
@@ -162,11 +211,17 @@ export function AiImagePanel({ state, enabled, roomPhoto }: { state: AiImageStat
       {state.error && <div role="alert" className="absolute inset-x-3 bottom-3 rounded-md border border-destructive/30 bg-card/95 p-3 text-sm text-destructive">{state.error}</div>}
     </div>
     <div className="shrink-0 border-t bg-card px-3 py-2">
-      <div className="flex items-center justify-between gap-2">
+      {!state.signedIn && <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-muted-foreground">Sign in for your five daily AI pictures.</span><CustomerAccount /></div>}
+      {state.signedIn && <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        {state.usage ? <><span aria-label="Daily image usage">{state.usage.used}/5 pictures today{state.usage.pending > 0 && ` · ${state.usage.pending} creating`}</span><span>Resets midnight UTC</span></> : <span>{state.usageError ? 'Image allowance unavailable' : 'Checking image allowance…'}</span>}
+        {state.usageError && <Button variant="ghost" size="sm" onClick={state.refreshUsage}>Retry</Button>}
+        {state.usage && state.usage.used >= state.usage.limit && <Button variant="ghost" size="sm" onClick={() => state.setQuotaOpen(true)}>Daily limit reached</Button>}
+      </div>}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 text-[11px] text-muted-foreground">AI impression · not to scale{stale && !state.partial && <span className="block">Earlier design</span>}</div>
         <div className="flex shrink-0 gap-2">
-          {roomPhoto && <Button size="sm" disabled={!enabled || state.working} onClick={() => void state.placeInRoom()}><Home />Place in my room</Button>}
-          <Button variant="outline" size="sm" disabled={!enabled || state.working} onClick={state.regenerate}><RefreshCw />Regenerate</Button>
+          {roomPhoto && <Button size="sm" disabled={!enabled || state.working || !state.signedIn || !state.usage} onClick={() => void state.placeInRoom()}><Home />Place in my room</Button>}
+          <Button variant="outline" size="sm" disabled={!enabled || state.working || !state.signedIn || !state.usage} onClick={state.regenerate}><RefreshCw />Regenerate</Button>
         </div>
       </div>
       {state.saveError && <p className="mt-1 text-xs text-destructive">{state.saveError}</p>}

@@ -58,6 +58,7 @@ export type Database = {
           created_at: string
           kind: string
           request_id: string
+          status: string
           usage_day: string
           user_id: string
         }
@@ -65,6 +66,7 @@ export type Database = {
           created_at?: string
           kind: string
           request_id: string
+          status?: string
           usage_day: string
           user_id: string
         }
@@ -72,6 +74,7 @@ export type Database = {
           created_at?: string
           kind?: string
           request_id?: string
+          status?: string
           usage_day?: string
           user_id?: string
         }
@@ -628,6 +631,10 @@ export type Database = {
       reserve_image_attempt: {
         Args: { p_kind: string; p_request_id: string; p_user_id: string }
         Returns: Json
+      }
+      settle_image_attempt: {
+        Args: { p_completed: boolean; p_request_id: string; p_user_id: string }
+        Returns: undefined
       }
     }
     Enums: {

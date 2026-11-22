@@ -4,6 +4,7 @@ import type { Project } from "@/lib/fw/types";
 import { deleteProject, loadProjects, newProject, saveProject } from "@/lib/fw/storage";
 import { Button } from "@/components/ui/button";
 import hero from "@/assets/portfolio-oak-alcove.jpg";
+import { CustomerAccount } from '@/components/fw/CustomerAccount';
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -24,6 +25,7 @@ function Home() {
   const start = () => { const p = newProject(); saveProject(p); nav({ to: "/project/$id", params: { id: p.id } }); };
   return (
     <main className="min-h-screen">
+      <div className="mx-auto flex max-w-6xl justify-end px-6 pt-5"><CustomerAccount /></div>
       <div className="mx-auto grid max-w-6xl gap-10 px-6 py-12 lg:grid-cols-2 lg:items-center lg:py-20">
         <div>
           <p className="text-sm font-medium text-primary">Framewright</p>

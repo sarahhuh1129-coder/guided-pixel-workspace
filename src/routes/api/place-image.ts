@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { buildPlacementPrompt } from '@/lib/fw/imagePrompt';
 import { editImage, readImageBlock } from '@/lib/image-gateway.server';
+import { imageCaller, reserveImageAttempt, settleImageAttempt, accountImageResponse } from '@/lib/fw/imageQuota.server';
 
 const MAX = 8 * 1024 * 1024;
 const designSchema = z.object({
@@ -23,9 +24,17 @@ export const Route = createFileRoute('/api/place-image')({ server: { handlers: {
     const key = process.env['LOVABLE_API_KEY'];
     if (!key) return Response.json({ error: 'AI pictures are not configured yet.' }, { status: 401 });
     try {
+      const caller = await imageCaller(request);
+      if (caller instanceof Response) return caller;
       const blocked = await readImageBlock();
       if (blocked) return Response.json({ error: blocked.message }, { status: blocked.status });
-      const response = await editImage(key, buildPlacementPrompt({ design: parsed.data }), [room, model], form.get('stream') !== 'false');
+      const prompt = buildPlacementPrompt({ design: parsed.data });
+      const rejected = await reserveImageAttempt(request, caller, 'room');
+      if (rejected) return rejected;
+      let upstream: Response;
+      try { upstream = await editImage(key, prompt, [room, model], form.get('stream') !== 'false'); }
+      catch (error) { await settleImageAttempt(request, caller, false); throw error; }
+      const response = await accountImageResponse(upstream, request, caller);
       const headers = new Headers({ 'Content-Type': response.headers.get('Content-Type') ?? 'application/json', 'Cache-Control': 'no-cache, no-transform' });
       return new Response(response.body, { status: response.status, headers });
     } catch (error) {

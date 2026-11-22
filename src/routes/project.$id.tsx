@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { ArrowLeft } from "lucide-react";
 import { AiImagePanel, PreviewSwitch, useAiImage } from "@/components/fw/AiImagePanel";
+import { CustomerAccount } from '@/components/fw/CustomerAccount';
 
 const Shelf3D = lazy(() => import("@/components/fw/Shelf3D"));
 
@@ -201,7 +202,7 @@ function Workspace() {
       <header className="flex items-center justify-between gap-2 border-b px-3 py-2.5 sm:px-4">
         <div className="flex shrink-0 items-center gap-1 sm:gap-2"><Button asChild variant="ghost" size="sm" className="gap-1 px-2"><Link to="/" aria-label="Back to projects"><ArrowLeft className="h-4 w-4" />Back</Link></Button><Link to="/" className="font-display text-lg font-semibold">Framewright</Link></div>
         <input value={p.name} onChange={(e) => update((x) => ({ ...x, name: e.target.value }))} className="min-w-0 w-48 flex-1 truncate rounded bg-transparent px-2 py-1 text-center text-sm hover:bg-muted focus:bg-muted focus:outline-none sm:flex-none" aria-label="Project name" />
-        <span className="shrink-0 text-xs text-muted-foreground">{submitted ? `Submitted v${p.snapshots.length}` : "Draft"}</span>
+        <div className="flex shrink-0 items-center gap-2"><span className="hidden text-xs text-muted-foreground sm:block">{submitted ? `Submitted v${p.snapshots.length}` : "Draft"}</span><CustomerAccount compact /></div>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
