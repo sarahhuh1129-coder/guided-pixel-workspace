@@ -22,6 +22,13 @@
       "when": 1795019130658,
       "tag": "0002_lock_supplier_tables_server_only",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795391511894,
+      "tag": "0003_customer_daily_image_allowance",
+      "breakpoints": true
     }
   ]
 }

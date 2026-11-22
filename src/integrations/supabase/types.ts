@@ -35,6 +35,48 @@ export type Database = {
         }
         Relationships: []
       }
+      image_daily_usage: {
+        Row: {
+          usage_day: string
+          used: number
+          user_id: string
+        }
+        Insert: {
+          usage_day: string
+          used?: number
+          user_id: string
+        }
+        Update: {
+          usage_day?: string
+          used?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      image_generation_requests: {
+        Row: {
+          created_at: string
+          kind: string
+          request_id: string
+          usage_day: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          kind: string
+          request_id: string
+          usage_day: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          kind?: string
+          request_id?: string
+          usage_day?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       supplier_availability: {
         Row: {
           booked_start_slots: number | null
@@ -583,7 +625,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      reserve_image_attempt: {
+        Args: { p_kind: string; p_request_id: string; p_user_id: string }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
