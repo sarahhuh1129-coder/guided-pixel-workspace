@@ -4,6 +4,8 @@ import { essentialsAndFlexible, labelFor, unresolved } from "@/lib/fw/flow";
 import { FINISHES, MATERIALS } from "@/lib/fw/template";
 import { StatusPill } from "./WorkshopDetails";
 import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { selectWorkshop } from '@/lib/fw/workshopSelection';
 
 function Section({ title, stage, onEdit, children }: { title: string; stage?: number; onEdit: (n: number) => void; children: React.ReactNode }) {
   return (
@@ -55,11 +57,17 @@ export function BriefReview({ p, matches, onEdit, onChange }: { p: Project; matc
         </Section>
       )}
       <Section title="Potential workshop matches" onEdit={onEdit}>
-        <p className="text-xs text-muted-foreground">Demo records. Not assigned artisans.</p>
+        <p className="text-xs text-muted-foreground">Choose a workshop to discuss your brief. Demo records — availability and quotes need confirmation.</p>
+        {matches.length === 0 && <p>No workshop options available. Try changing your requirements or retry the workshop lookup.</p>}
         {matches.map((m) => (
-          <div key={m.workshop.id} className="flex items-center justify-between gap-2">
-            <span>{m.workshop.name}{p.savedWorkshops.includes(m.workshop.id) && " ★"} <span className="text-[11px] text-muted-foreground">updated {new Date(m.workshop.lastUpdated).toLocaleDateString("en-GB")}{m.outdated && " (outdated)"}</span></span>
-            <StatusPill s={m.overall} short />
+          <div key={m.workshop.id} className="space-y-2 rounded-lg border bg-card p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">{m.workshop.name}</span><StatusPill s={m.overall} short /></div>
+            <p className="text-xs text-muted-foreground">{m.workshop.serviceAreas.join(' · ')} · {m.summary}</p>
+            {m.option && <p className="text-xs">{m.option.workStatus} · {m.option.productionDays.min !== null ? `${m.option.productionDays.min}–${m.option.productionDays.max} days production` : 'Production time to confirm'}</p>}
+            {m.overall === 'conflict' && <p className="text-xs text-destructive">{m.checks.filter((c) => c.status === 'conflict').map((c) => `${c.label}: ${c.detail}`).join(' · ')}</p>}
+            <Button size="sm" variant={p.selectedWorkshopId === m.workshop.id ? 'default' : 'outline'} disabled={m.overall === 'conflict'} aria-pressed={p.selectedWorkshopId === m.workshop.id} onClick={() => onChange((x) => selectWorkshop(x, m))}>
+              {m.overall === 'conflict' ? 'Unavailable for this brief' : p.selectedWorkshopId === m.workshop.id ? 'Selected' : 'Select workshop'}
+            </Button>
           </div>
         ))}
       </Section>

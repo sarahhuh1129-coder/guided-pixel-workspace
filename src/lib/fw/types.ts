@@ -74,6 +74,9 @@ export interface Project {
   acknowledged: Record<string, string>; // conflict key -> resolution
   designerIdeas: DesignerIdea[];
   savedWorkshops: string[];
+  selectedWorkshopId?: string;
+  selectedWorkshopName?: string;
+  workshopChat: { id: string; text: string; at: number }[];
   references: string;
   status: "draft" | "in-review" | "submitted";
   snapshots: Snapshot[];

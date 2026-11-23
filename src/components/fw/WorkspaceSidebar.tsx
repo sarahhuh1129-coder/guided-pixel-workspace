@@ -36,7 +36,7 @@ export function WorkspaceSidebar() {
         <SidebarGroup className="mt-4">
           <SidebarGroupLabel>Workshops</SidebarGroupLabel>
           <SidebarGroupContent><SidebarMenu><SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Chat with workshop" isActive={pathname === '/workshop-chats'}>
+            <SidebarMenuButton asChild tooltip="Chat with workshop" isActive={pathname.startsWith('/workshop-chats')}>
               <Link to="/workshop-chats" onClick={close}><Store /><span>Chat with workshop</span></Link>
             </SidebarMenuButton>
           </SidebarMenuItem></SidebarMenu></SidebarGroupContent>

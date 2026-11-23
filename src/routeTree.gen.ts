@@ -16,6 +16,8 @@ import { Route as ApiGenerateImageRouteImport } from './routes/api/generate-imag
 import { Route as ApiInterpretRouteImport } from './routes/api/interpret'
 import { Route as ApiPlaceImageRouteImport } from './routes/api/place-image'
 import { Route as ProjectIdRouteImport } from './routes/project.$id'
+import { Route as WorkshopChatsIndexRouteImport } from './routes/workshop-chats.index'
+import { Route as WorkshopChatsProjectIdRouteImport } from './routes/workshop-chats.$projectId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,34 +54,49 @@ const ProjectIdRoute = ProjectIdRouteImport.update({
   path: '/project/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorkshopChatsIndexRoute = WorkshopChatsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => WorkshopChatsRoute,
+} as any)
+const WorkshopChatsProjectIdRoute = WorkshopChatsProjectIdRouteImport.update({
+  id: '/$projectId',
+  path: '/$projectId',
+  getParentRoute: () => WorkshopChatsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/projects': typeof ProjectsRoute
-  '/workshop-chats': typeof WorkshopChatsRoute
+  '/workshop-chats': typeof WorkshopChatsRouteWithChildren
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/interpret': typeof ApiInterpretRoute
   '/api/place-image': typeof ApiPlaceImageRoute
   '/project/$id': typeof ProjectIdRoute
+  '/workshop-chats/$projectId': typeof WorkshopChatsProjectIdRoute
+  '/workshop-chats/': typeof WorkshopChatsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/projects': typeof ProjectsRoute
-  '/workshop-chats': typeof WorkshopChatsRoute
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/interpret': typeof ApiInterpretRoute
   '/api/place-image': typeof ApiPlaceImageRoute
   '/project/$id': typeof ProjectIdRoute
+  '/workshop-chats/$projectId': typeof WorkshopChatsProjectIdRoute
+  '/workshop-chats': typeof WorkshopChatsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/projects': typeof ProjectsRoute
-  '/workshop-chats': typeof WorkshopChatsRoute
+  '/workshop-chats': typeof WorkshopChatsRouteWithChildren
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/interpret': typeof ApiInterpretRoute
   '/api/place-image': typeof ApiPlaceImageRoute
   '/project/$id': typeof ProjectIdRoute
+  '/workshop-chats/$projectId': typeof WorkshopChatsProjectIdRoute
+  '/workshop-chats/': typeof WorkshopChatsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,15 +108,18 @@ export interface FileRouteTypes {
     | '/api/interpret'
     | '/api/place-image'
     | '/project/$id'
+    | '/workshop-chats/$projectId'
+    | '/workshop-chats/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/projects'
-    | '/workshop-chats'
     | '/api/generate-image'
     | '/api/interpret'
     | '/api/place-image'
     | '/project/$id'
+    | '/workshop-chats/$projectId'
+    | '/workshop-chats'
   id:
     | '__root__'
     | '/'
@@ -109,12 +129,14 @@ export interface FileRouteTypes {
     | '/api/interpret'
     | '/api/place-image'
     | '/project/$id'
+    | '/workshop-chats/$projectId'
+    | '/workshop-chats/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ProjectsRoute: typeof ProjectsRoute
-  WorkshopChatsRoute: typeof WorkshopChatsRoute
+  WorkshopChatsRoute: typeof WorkshopChatsRouteWithChildren
   ApiGenerateImageRoute: typeof ApiGenerateImageRoute
   ApiInterpretRoute: typeof ApiInterpretRoute
   ApiPlaceImageRoute: typeof ApiPlaceImageRoute
@@ -172,13 +194,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/workshop-chats/': {
+      id: '/workshop-chats/'
+      path: '/'
+      fullPath: '/workshop-chats/'
+      preLoaderRoute: typeof WorkshopChatsIndexRouteImport
+      parentRoute: typeof WorkshopChatsRoute
+    }
+    '/workshop-chats/$projectId': {
+      id: '/workshop-chats/$projectId'
+      path: '/$projectId'
+      fullPath: '/workshop-chats/$projectId'
+      preLoaderRoute: typeof WorkshopChatsProjectIdRouteImport
+      parentRoute: typeof WorkshopChatsRoute
+    }
   }
 }
+
+interface WorkshopChatsRouteChildren {
+  WorkshopChatsProjectIdRoute: typeof WorkshopChatsProjectIdRoute
+  WorkshopChatsIndexRoute: typeof WorkshopChatsIndexRoute
+}
+
+const WorkshopChatsRouteChildren: WorkshopChatsRouteChildren = {
+  WorkshopChatsProjectIdRoute: WorkshopChatsProjectIdRoute,
+  WorkshopChatsIndexRoute: WorkshopChatsIndexRoute,
+}
+
+const WorkshopChatsRouteWithChildren = WorkshopChatsRoute._addFileChildren(
+  WorkshopChatsRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ProjectsRoute: ProjectsRoute,
-  WorkshopChatsRoute: WorkshopChatsRoute,
+  WorkshopChatsRoute: WorkshopChatsRouteWithChildren,
   ApiGenerateImageRoute: ApiGenerateImageRoute,
   ApiInterpretRoute: ApiInterpretRoute,
   ApiPlaceImageRoute: ApiPlaceImageRoute,

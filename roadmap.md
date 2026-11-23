@@ -15,6 +15,7 @@
 - [x] Show usage, daily reset and exhaustion dialog; test access and concurrent requests.
 
 ## Subsequent stages
+ - [x] Demo: select one available workshop in review, recheck it, and open a project-specific local workshop chat.
 1. Shared projects, secure photos, consumer/workshop/moderator permissions and review queue.
 2. Workshop enquiries, formal quotes, revisions, conversations and single-workshop award.
 3. Agreed design, contract terms, correction workflow and both signatures.

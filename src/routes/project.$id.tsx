@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { selectedAvailableWorkshop } from '@/lib/fw/workshopSelection';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { DesignState, Project, QId } from "@/lib/fw/types";
@@ -38,6 +39,8 @@ interface Pending { design: DesignState; label: string; before: number; after: n
 
 function Workspace() {
   const { id } = Route.useParams();
+  const navigate = useNavigate();
+  const [submitting, setSubmitting] = useState(false);
   const [p, setP] = useState<Project | null>(null);
   const [missing, setMissing] = useState(false);
   const [mode, setMode] = useState<Mode>("chat");
@@ -169,20 +172,27 @@ function Workspace() {
 
   async function primary() {
     if (mode === "review") {
+      if (!p || submitting || !selectedAvailableWorkshop(p, matches)) return;
+      setSubmitting(true);
+      try {
       // Recheck the supplier database before submission, even if earlier data is cached.
       const fresh = await suppliers.refetch();
       if (fresh.isError || !fresh.data) { toast.error("Couldn't recheck supplier records. Please try again before submitting."); return; }
       setSupplierSource(fresh.data);
       const now = matchAll(p!);
+      const selected = selectedAvailableWorkshop(p, now);
+      if (!selected) { toast.error('This workshop is no longer available for your brief. Please choose another.'); return; }
       if (viable(now).length !== viable(matches).length) toast(`Supplier records changed: potential matches ${viable(matches).length} → ${viable(now).length}.`);
-      update((x) => {
+      const x = p;
         const { snapshots, messages, ...brief } = x;
         const v = snapshots.length + 1;
-        return { ...x, status: "submitted", snapshots: [...snapshots, { version: v, submittedAt: Date.now(), brief: structuredClone(brief) }],
-          messages: [...messages, msg("assistant", `Brief v${v} submitted for designer review. A designer will check it; an artisan quote comes later.`)] };
-      });
-      setMode("chat");
-      toast.success("Submitted for designer review");
+        const next: Project = { ...x, selectedWorkshopName: selected.workshop.name, status: "submitted", snapshots: [...snapshots, { version: v, submittedAt: Date.now(), brief: structuredClone(brief) }],
+          messages: [...messages, msg("assistant", `${selected.workshop.name} selected for brief v${v}. Continue in Chat with workshop to discuss your design. Demo only — no brief or message has been delivered.`)] };
+      saveProject(next);
+      setP(next);
+      await navigate({ to: '/workshop-chats/$projectId', params: { projectId: next.id } });
+      } catch { toast.error('Could not open workshop chat. Please try again.'); }
+      finally { setSubmitting(false); }
       return;
     }
     if (!qid || qid === "refine") { if (qid === "refine") answer("refine", "done"); setMode("review"); return; }
@@ -192,7 +202,7 @@ function Workspace() {
     else if (qid === "direction") answer(qid, "bookcase");
     else toast("Please choose an option to continue.");
   }
-  const primaryLabel = mode === "review" ? "Submit for designer review" : !qid || qid === "refine" ? "Review my brief" : "Continue";
+  const primaryLabel = mode === "review" ? (submitting ? 'Checking workshop…' : "Choose this workshop & chat") : !qid || qid === "refine" ? "Review my brief" : "Continue";
 
   const compare = p.versions.find((v) => v.id === compareId);
   const showInspiration = !p.answers.direction;
@@ -286,7 +296,7 @@ function Workspace() {
                     {m.workshops && <WorkshopDetails matches={matches} saved={p.savedWorkshops} onSave={(wid) => update((x) => ({ ...x, savedWorkshops: x.savedWorkshops.includes(wid) ? x.savedWorkshops.filter((y) => y !== wid) : [...x.savedWorkshops, wid] }))} />}
                   </div>
                 ))}
-                {submitted && <div className="rounded-lg border bg-success-soft p-3 text-sm">Your brief is with a designer. You can keep exploring — resubmitting creates a new version.</div>}
+                {submitted && <div className="rounded-lg border bg-success-soft p-3 text-sm">{p.selectedWorkshopName ? `${p.selectedWorkshopName} selected. Demo brief saved — not delivered.` : 'Your brief is saved for review.'} {p.selectedWorkshopId && <Link to="/workshop-chats/$projectId" params={{ projectId: p.id }} className="underline">Chat with workshop</Link>}</div>}
                 {pending && (
                   <div className="rounded-lg border border-warning bg-warning-soft p-3 text-sm">
                     <p>This change ({pending.label}) would reduce potential workshop matches from {pending.before} to {pending.after}. Your current design is kept unless you apply it.</p>
@@ -320,7 +330,7 @@ function Workspace() {
           <Button variant="outline" onClick={() => { saveProject(p); toast.success("Progress saved"); }}>Save progress</Button>
           {mode === "review" && <Button variant="ghost" onClick={() => setMode("chat")}>Back to chat</Button>}
         </div>
-        <Button onClick={primary} >{primaryLabel}</Button>
+        <Button onClick={primary} disabled={submitting || (mode === 'review' && !selectedAvailableWorkshop(p, matches))} className="h-auto min-h-9 whitespace-normal">{primaryLabel}</Button>
       </footer>
     </div>
   );
