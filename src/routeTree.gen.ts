@@ -15,6 +15,7 @@ import { Route as WorkshopChatsRouteImport } from './routes/workshop-chats'
 import { Route as ApiGenerateImageRouteImport } from './routes/api/generate-image'
 import { Route as ApiInterpretRouteImport } from './routes/api/interpret'
 import { Route as ApiPlaceImageRouteImport } from './routes/api/place-image'
+import { Route as ApiWorkshopNotesRouteImport } from './routes/api/workshop-notes'
 import { Route as ProjectIdRouteImport } from './routes/project.$id'
 import { Route as WorkshopChatsIndexRouteImport } from './routes/workshop-chats.index'
 import { Route as WorkshopChatsProjectIdRouteImport } from './routes/workshop-chats.$projectId'
@@ -49,6 +50,11 @@ const ApiPlaceImageRoute = ApiPlaceImageRouteImport.update({
   path: '/api/place-image',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWorkshopNotesRoute = ApiWorkshopNotesRouteImport.update({
+  id: '/api/workshop-notes',
+  path: '/api/workshop-notes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectIdRoute = ProjectIdRouteImport.update({
   id: '/project/$id',
   path: '/project/$id',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/interpret': typeof ApiInterpretRoute
   '/api/place-image': typeof ApiPlaceImageRoute
+  '/api/workshop-notes': typeof ApiWorkshopNotesRoute
   '/project/$id': typeof ProjectIdRoute
   '/workshop-chats/$projectId': typeof WorkshopChatsProjectIdRoute
   '/workshop-chats/': typeof WorkshopChatsIndexRoute
@@ -82,6 +89,7 @@ export interface FileRoutesByTo {
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/interpret': typeof ApiInterpretRoute
   '/api/place-image': typeof ApiPlaceImageRoute
+  '/api/workshop-notes': typeof ApiWorkshopNotesRoute
   '/project/$id': typeof ProjectIdRoute
   '/workshop-chats/$projectId': typeof WorkshopChatsProjectIdRoute
   '/workshop-chats': typeof WorkshopChatsIndexRoute
@@ -94,6 +102,7 @@ export interface FileRoutesById {
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/interpret': typeof ApiInterpretRoute
   '/api/place-image': typeof ApiPlaceImageRoute
+  '/api/workshop-notes': typeof ApiWorkshopNotesRoute
   '/project/$id': typeof ProjectIdRoute
   '/workshop-chats/$projectId': typeof WorkshopChatsProjectIdRoute
   '/workshop-chats/': typeof WorkshopChatsIndexRoute
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/api/generate-image'
     | '/api/interpret'
     | '/api/place-image'
+    | '/api/workshop-notes'
     | '/project/$id'
     | '/workshop-chats/$projectId'
     | '/workshop-chats/'
@@ -117,6 +127,7 @@ export interface FileRouteTypes {
     | '/api/generate-image'
     | '/api/interpret'
     | '/api/place-image'
+    | '/api/workshop-notes'
     | '/project/$id'
     | '/workshop-chats/$projectId'
     | '/workshop-chats'
@@ -128,6 +139,7 @@ export interface FileRouteTypes {
     | '/api/generate-image'
     | '/api/interpret'
     | '/api/place-image'
+    | '/api/workshop-notes'
     | '/project/$id'
     | '/workshop-chats/$projectId'
     | '/workshop-chats/'
@@ -140,6 +152,7 @@ export interface RootRouteChildren {
   ApiGenerateImageRoute: typeof ApiGenerateImageRoute
   ApiInterpretRoute: typeof ApiInterpretRoute
   ApiPlaceImageRoute: typeof ApiPlaceImageRoute
+  ApiWorkshopNotesRoute: typeof ApiWorkshopNotesRoute
   ProjectIdRoute: typeof ProjectIdRoute
 }
 
@@ -187,6 +200,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPlaceImageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/workshop-notes': {
+      id: '/api/workshop-notes'
+      path: '/api/workshop-notes'
+      fullPath: '/api/workshop-notes'
+      preLoaderRoute: typeof ApiWorkshopNotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/project/$id': {
       id: '/project/$id'
       path: '/project/$id'
@@ -232,6 +252,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiGenerateImageRoute: ApiGenerateImageRoute,
   ApiInterpretRoute: ApiInterpretRoute,
   ApiPlaceImageRoute: ApiPlaceImageRoute,
+  ApiWorkshopNotesRoute: ApiWorkshopNotesRoute,
   ProjectIdRoute: ProjectIdRoute,
 }
 export const routeTree = rootRouteImport

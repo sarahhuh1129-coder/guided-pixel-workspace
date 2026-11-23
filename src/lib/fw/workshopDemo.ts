@@ -10,11 +10,12 @@ export function demoWelcome(project: Project) {
   return `Hello! Thanks for choosing ${project.selectedWorkshopName ?? 'our workshop'}. We've received your demo brief: ${d.width} × ${d.height} × ${d.depth} cm shelving in ${MATERIALS[d.material].label}. We can prepare a sample quotation and design specification for you. Shall we prepare the documents?`;
 }
 
-export function createDemoQuotation(project: Project, id: string, at: number): NonNullable<Project['demoQuotation']> {
+type ChatNotes = NonNullable<NonNullable<Project['demoQuotation']>['chatNotes']>;
+export function createDemoQuotation(project: Project, id: string, at: number, chatNotes?: ChatNotes | null): NonNullable<Project['demoQuotation']> {
   // Illustrative demo amounts, not supplier pricing or a feasibility assessment.
   const budget = submittedBrief(project).answers.budget;
   const lower = budget === '0-1000' ? 800 : budget === '2500-5000' ? 3000 : budget === '5000+' ? 5500 : 1800;
-  return { id, createdAt: at, lower, upper: Math.round(lower * 1.2), briefVersion: project.snapshots.length };
+  return { id, createdAt: at, lower, upper: Math.round(lower * 1.2), briefVersion: project.snapshots.length, ...(chatNotes ? { chatNotes } : { chatNotesFailed: chatNotes === null }) };
 }
 
 export function workshopDemoReply(project: Project, text: string) {
@@ -47,6 +48,8 @@ export function quotationLines(project: Project): string[] {
     `Room: ${brief.answers.room ?? 'To confirm'}`,
     `Requested timing: ${brief.answers.date ?? 'To confirm'}`,
     `Obstacles: ${brief.answers.obstacles ?? 'To confirm'}`,
+    '', 'AGREED IN CHAT',
+    ...(q.chatNotesFailed ? ['Chat notes could not be added; based on the submitted brief only.'] : !q.chatNotes?.length ? ['No additional requests from the chat.'] : q.chatNotes.map(n => `- ${n.text} (${n.status === 'note' ? 'included as a note' : 'needs a real workshop check'})`)),
     '', 'ILLUSTRATIVE QUOTATION',
     `Sample price range: ${money(q.lower)}–${money(q.upper)}`,
     `Platform deposit: ${money(demoDeposit(q.lower))} (50% of the lower quote bound)`,

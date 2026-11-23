@@ -35,14 +35,20 @@ function WorkshopChat() {
   }, [projectId]);
   useEffect(() => {
     if (pending === null) return;
-    const timer = window.setTimeout(() => {
+    const timer = window.setTimeout(async () => {
       const current = getProject(projectId);
       if (!current) { setPending(null); return; }
       const reply = workshopDemoReply(current, pending);
       const next: Project = { ...current, workshopChat: [...current.workshopChat, { id: uid(), role: 'workshop', text: reply, at: Date.now() }] };
       if (!next.demoQuotation && /quot|document|specification|prepare|yes|price|cost/i.test(pending)) {
-        next.demoQuotation = createDemoQuotation(next, `DEMO-${uid().toUpperCase()}`, Date.now());
-        next.workshopChat.push({ id: uid(), role: 'workshop', text: 'Your sample documents are ready below. Please review the specification and quotation before accepting the demo.', at: Date.now() });
+        let notes: { text: string; status: 'note' | 'needs-check' }[] | null = null;
+        try {
+          const res = await fetch('/api/workshop-notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ brief: { design: submittedBrief(current).design, answers: submittedBrief(current).answers }, chat: current.workshopChat.map(m => ({ role: m.role, text: m.text })) }) });
+          if (res.ok) notes = ((await res.json()) as { notes: typeof notes }).notes ?? [];
+        } catch { notes = null; }
+        next.demoQuotation = createDemoQuotation(next, `DEMO-${uid().toUpperCase()}`, Date.now(), notes);
+        const picked = notes?.length ? ` From our chat I've noted: ${notes.map(n => n.text).join('; ')}.` : notes === null ? ' I couldn\'t add notes from our chat, so it is based on your submitted brief.' : '';
+        next.workshopChat.push({ id: uid(), role: 'workshop', text: `Your sample documents are ready below.${picked} Please review before accepting the demo.`, at: Date.now() });
       }
       saveProject(next); setProject(next); setPending(null);
     }, 1400);

@@ -28,3 +28,16 @@ describe('Workshop document demo', () => {
     expect(p.demoQuotation).toEqual(before);
   });
 });
+describe('Chat notes in demo documents', () => {
+  it('keeps prices and deposit unchanged when chat notes exist', () => {
+    const p = newProject(); p.answers.budget = '1000-2500';
+    const q = createDemoQuotation(p, 'd', 1, [{ text: 'Add LED lighting', status: 'needs-check' }]);
+    expect(q.lower).toBe(1800); expect(demoDeposit(q.lower)).toBe(900);
+    p.demoQuotation = q;
+    expect(quotationLines(p)).toContain('- Add LED lighting (needs a real workshop check)');
+  });
+  it('falls back to brief-only when notes failed', () => {
+    const p = newProject(); p.demoQuotation = createDemoQuotation(p, 'd', 1, null);
+    expect(quotationLines(p).some(l => l.includes('could not be added'))).toBe(true);
+  });
+});
