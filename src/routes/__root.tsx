@@ -12,6 +12,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { CustomerContext } from '@/components/fw/CustomerAccount';
+import { WorkspaceSidebar } from '@/components/fw/WorkspaceSidebar';
+import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 
 import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
@@ -136,7 +138,18 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <CustomerContext.Provider value={{ user, ready }}><Outlet /></CustomerContext.Provider>
+      <CustomerContext.Provider value={{ user, ready }}>
+        <SidebarProvider>
+          <WorkspaceSidebar />
+          <div className="min-w-0 flex-1">
+            <header className="flex h-12 items-center gap-3 border-b px-4">
+              <SidebarTrigger title="Toggle sidebar" />
+              <span className="text-xs text-muted-foreground">Customer workspace</span>
+            </header>
+            <Outlet />
+          </div>
+        </SidebarProvider>
+      </CustomerContext.Provider>
       <Toaster />
     </QueryClientProvider>
   );

@@ -1,5 +1,9 @@
 # Marketplace gap implementation
 
+## Customer sidebar
+- [x] Add collapsible navigation for new projects, saved projects and workshop chats.
+- [x] Add a saved-project list and an honest workshop-chat empty state; no messaging changes.
+
 ## Current stage: daily image allowance and customer sign-in
 - [x] Add Google / Lovable sign-in without blocking the existing configurator.
 - [x] Enforce a shared five-image daily allowance on both image endpoints.

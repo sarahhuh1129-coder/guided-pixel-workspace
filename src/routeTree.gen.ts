@@ -10,6 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ProjectsRouteImport } from './routes/projects'
+import { Route as WorkshopChatsRouteImport } from './routes/workshop-chats'
 import { Route as ApiGenerateImageRouteImport } from './routes/api/generate-image'
 import { Route as ApiInterpretRouteImport } from './routes/api/interpret'
 import { Route as ApiPlaceImageRouteImport } from './routes/api/place-image'
@@ -18,6 +20,16 @@ import { Route as ProjectIdRouteImport } from './routes/project.$id'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectsRoute = ProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkshopChatsRoute = WorkshopChatsRouteImport.update({
+  id: '/workshop-chats',
+  path: '/workshop-chats',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiGenerateImageRoute = ApiGenerateImageRouteImport.update({
@@ -43,6 +55,8 @@ const ProjectIdRoute = ProjectIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/projects': typeof ProjectsRoute
+  '/workshop-chats': typeof WorkshopChatsRoute
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/interpret': typeof ApiInterpretRoute
   '/api/place-image': typeof ApiPlaceImageRoute
@@ -50,6 +64,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/projects': typeof ProjectsRoute
+  '/workshop-chats': typeof WorkshopChatsRoute
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/interpret': typeof ApiInterpretRoute
   '/api/place-image': typeof ApiPlaceImageRoute
@@ -58,6 +74,8 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/projects': typeof ProjectsRoute
+  '/workshop-chats': typeof WorkshopChatsRoute
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/interpret': typeof ApiInterpretRoute
   '/api/place-image': typeof ApiPlaceImageRoute
@@ -67,6 +85,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/projects'
+    | '/workshop-chats'
     | '/api/generate-image'
     | '/api/interpret'
     | '/api/place-image'
@@ -74,6 +94,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/projects'
+    | '/workshop-chats'
     | '/api/generate-image'
     | '/api/interpret'
     | '/api/place-image'
@@ -81,6 +103,8 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/projects'
+    | '/workshop-chats'
     | '/api/generate-image'
     | '/api/interpret'
     | '/api/place-image'
@@ -89,6 +113,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ProjectsRoute: typeof ProjectsRoute
+  WorkshopChatsRoute: typeof WorkshopChatsRoute
   ApiGenerateImageRoute: typeof ApiGenerateImageRoute
   ApiInterpretRoute: typeof ApiInterpretRoute
   ApiPlaceImageRoute: typeof ApiPlaceImageRoute
@@ -102,6 +128,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projects': {
+      id: '/projects'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof ProjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/workshop-chats': {
+      id: '/workshop-chats'
+      path: '/workshop-chats'
+      fullPath: '/workshop-chats'
+      preLoaderRoute: typeof WorkshopChatsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/generate-image': {
@@ -137,6 +177,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ProjectsRoute: ProjectsRoute,
+  WorkshopChatsRoute: WorkshopChatsRoute,
   ApiGenerateImageRoute: ApiGenerateImageRoute,
   ApiInterpretRoute: ApiInterpretRoute,
   ApiPlaceImageRoute: ApiPlaceImageRoute,
