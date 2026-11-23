@@ -33,6 +33,7 @@ use the editor.
 - Projects persist in localStorage for the customer-only MVP; move to Lovable Cloud when role dashboards are added. Why: no accounts yet.
 - AI (`/api/interpret`) only converts free text into structured answers/design patches; all changes pass `validateDesign` and match rechecks.
 - AI pictures use a validated design-to-prompt module and a streaming gateway route; image history stays in IndexedDB, separate from localStorage briefs, to avoid quota failures and keep customer images private without accounts.
+- AI room previews use the image-edit route with an uploaded photo and a design-keyed 3D snapshot; keep the 3D canvas mounted while viewing images. Why: every generated preview must use the current model rather than a stale render or an invented room.
 - Image provider access denials persist in a service-only Cloud table and gate new image calls; this prevents automatic replay across refreshes and server restarts.
 - Customer identity is supplied by one root auth subscription; image APIs verify bearer identity before service-only atomic daily quota reservations. Why: cross-device limits must withstand concurrent calls, forged user IDs and duplicate requests.
 - Customer navigation uses a shared collapsible sidebar in the root layout with separate project-list and workshop-chat pages; workshop chats remain an explicit empty state until messaging is implemented. Why: navigation stays consistent without implying messages are being delivered.

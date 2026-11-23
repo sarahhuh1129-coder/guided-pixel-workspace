@@ -1,5 +1,10 @@
 # Marketplace gap implementation
 
+## Room-based AI preview
+- [x] Use the uploaded room photo and current 3D snapshot for every new AI preview.
+- [x] Keep the 3D model mounted across preview switches and refresh image history when the model or photo changes.
+- [ ] Verify a real signed-in room-image generation and refreshed history.
+
 ## Customer sidebar
 - [x] Add collapsible navigation for new projects, saved projects and workshop chats.
 - [x] Add a saved-project list and an honest workshop-chat empty state; no messaging changes.

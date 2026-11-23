@@ -47,16 +47,16 @@ function Shelving({ d }: { d: DesignState }) {
   return <group>{boards}</group>;
 }
 
-function Snapshot({ design, onSnapshot }: { design: DesignState; onSnapshot: (dataUrl: string) => void }) {
+function Snapshot({ design, onSnapshot }: { design: DesignState; onSnapshot: (dataUrl: string, design: DesignState) => void }) {
   const gl = useThree((s) => s.gl);
   useEffect(() => {
-    const t = setTimeout(() => { try { onSnapshot(gl.domElement.toDataURL("image/png")); } catch { /* ignore */ } }, 400);
+    const t = setTimeout(() => { try { onSnapshot(gl.domElement.toDataURL("image/png"), design); } catch { /* ignore */ } }, 400);
     return () => clearTimeout(t);
   }, [design, gl, onSnapshot]);
   return null;
 }
 
-export default function Shelf3D({ design, onSnapshot }: { design: DesignState; onSnapshot?: (dataUrl: string) => void }) {
+export default function Shelf3D({ design, onSnapshot }: { design: DesignState; onSnapshot?: (dataUrl: string, design: DesignState) => void }) {
   const H = design.height / 100;
   const dist = Math.max(design.width, design.height) / 100 * 1.6 + 1;
   return (

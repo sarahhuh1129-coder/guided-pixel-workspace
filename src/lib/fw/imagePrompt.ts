@@ -7,6 +7,11 @@ export function imageInput(project: Project): ImageDesignInput {
   return { design: validateDesign(project.design).design, room: project.answers.room, style: project.answers.style };
 }
 
+export function roomImageSignature(project: Project): string {
+  const photo = project.photos[0];
+  return photo ? JSON.stringify([visualSignature(imageInput(project)), photo.id, photo.dataUrl]) : '';
+}
+
 export function visualSignature(input: ImageDesignInput): string {
   const d = validateDesign(input.design).design;
   return JSON.stringify([d.width, d.height, d.depth, d.columns, d.shelves, d.cupboards,

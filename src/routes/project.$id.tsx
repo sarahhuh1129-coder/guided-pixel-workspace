@@ -213,7 +213,9 @@ function Workspace() {
             <span className="hidden text-xs text-muted-foreground sm:block">{p.design.width} × {p.design.height} × {p.design.depth} cm</span>
           </div>
           <div className="relative min-h-0 flex-1">
-          {preview === "image" ? <AiImagePanel state={aiImage} enabled={!showInspiration} roomPhoto={p.photos[0]?.dataUrl} /> : showInspiration ? (
+          {preview === "image" && <div className="absolute inset-0"><AiImagePanel state={aiImage} enabled={!showInspiration} roomPhoto={p.photos[0]?.dataUrl} /></div>}
+          <div className={cn("absolute inset-0", preview === "image" && "invisible pointer-events-none")} aria-hidden={preview === "image"}>
+          {showInspiration ? (
             <div className="grid h-full place-items-center p-6 text-center animate-in fade-in duration-700">
               <div className="max-w-sm">
                 <p className="font-display text-2xl font-semibold">Let's shape your piece</p>
@@ -235,6 +237,7 @@ function Workspace() {
               </div>
             </div>
           )}
+          </div>
           {!showInspiration && preview === "3d" && (
             <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2">
               <span className="rounded bg-card/90 px-2 py-1 text-[11px]">Interactive 3D · shelving template (initial supported template) · indicative until designer & artisan review</span>
