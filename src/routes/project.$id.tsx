@@ -250,7 +250,6 @@ function Workspace() {
                   {p.versions.slice(0, -1).map((v, i) => <option key={v.id} value={v.id}>v{i + 1}: {v.label}</option>)}
                 </select>
               )}
-              <span className="rounded bg-card/90 px-2 py-1 text-[11px] text-muted-foreground">View in my space (AR): not available yet</span>
             </div>
           )}
           {preview === "3d" && !showInspiration && aiImage.image && <Button variant="secondary" onClick={() => setPreview("image")} className="absolute bottom-16 right-3 hidden h-24 w-32 overflow-hidden border p-0 lg:flex" aria-label="Open latest AI picture"><img src={aiImage.image.dataUrl} alt="Latest AI furniture picture" className="h-full w-full object-cover" /></Button>}
