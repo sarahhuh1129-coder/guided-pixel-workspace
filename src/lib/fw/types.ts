@@ -76,7 +76,8 @@ export interface Project {
   savedWorkshops: string[];
   selectedWorkshopId?: string;
   selectedWorkshopName?: string;
-  workshopChat: { id: string; text: string; at: number }[];
+  workshopChat: { id: string; text: string; at: number; role?: 'customer' | 'workshop' }[];
+  demoQuotation?: { id: string; createdAt: number; lower: number; upper: number; briefVersion: number; acceptedAt?: number };
   references: string;
   status: "draft" | "in-review" | "submitted";
   snapshots: Snapshot[];

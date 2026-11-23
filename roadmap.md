@@ -1,5 +1,10 @@
 # Marketplace gap implementation
 
+## Workshop reply and document demo
+- [x] Add simulated workshop replies using the submitted brief.
+- [x] Generate, review, accept and download clearly labelled demo quotation PDFs.
+- [x] Verify the complete chat-to-document journey and saved state.
+
 ## Room-based AI preview
 - [x] Use the uploaded room photo and current 3D snapshot for every new AI preview.
 - [x] Keep the 3D model mounted across preview switches and refresh image history when the model or photo changes.
